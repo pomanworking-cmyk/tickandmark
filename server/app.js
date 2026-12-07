@@ -2,7 +2,8 @@
 // 本機伺服器（server.js）及 Netlify Function（netlify/functions/api.mjs）共用。
 import crypto from 'node:crypto';
 import { createApi, HttpError, seedTeacher } from './api.js';
-import { initSchema } from './db-common.js';
+import { initSchema, retireItems } from './db-common.js';
+import { ACCESSORIES } from '../public/shared/pet-logic.js';
 
 const SESSION_DAYS = 30;
 const SEEN_THROTTLE_MS = 5 * 60 * 1000;
@@ -24,7 +25,7 @@ export function createApp({ db, registrationCode = '', allowRegistration = false
   const handle = createApi(db);
   const admins = new Set(adminEmails.map(e => e.trim().toLowerCase()).filter(Boolean));
   let ready = null;
-  const init = () => (ready ||= initSchema(db).catch((e) => { ready = null; throw e; }));
+  const init = () => (ready ||= initSchema(db).then(() => retireItems(db, ACCESSORIES.map(a => a.key))).catch((e) => { ready = null; throw e; }));
 
   const cookie = (tok, maxAge) => `tm_session=${tok}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${maxAge}${secureCookie ? '; Secure' : ''}`;
   const publicTeacher = (t) => t && ({ id: t.id, email: t.email, name: t.name, is_admin: !!t.is_admin || admins.has(String(t.email).toLowerCase()) });

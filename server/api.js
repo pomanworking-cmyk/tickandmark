@@ -264,19 +264,19 @@ export function createApi(db) {
     return { theme: (await db.get('SELECT date, title, effect FROM class_day_themes WHERE class_id = ? AND date = ?', c.id, body.date)) };
   });
 
-  // ---------- 寵物飾物店（用可用分數購買；屬於學生，換新蛋都保留） ----------
+  // ---------- 寵物小屋背景（用可用分數購買；屬於學生，換新蛋都保留；資料表沿用 student_accessories） ----------
   const accessoriesOf = (sid) => db.all('SELECT item_key, equipped, redemption_id, created_at FROM student_accessories WHERE student_id = ? ORDER BY id', sid);
   on('GET', '/students/:id/accessories', async ({ tid, p }) => { const s = await own('students', p.id, tid); return { owned: await accessoriesOf(s.id), student: await studentFull(s.id) }; });
   on('POST', '/students/:id/accessories', async ({ tid, p, body }) => {
     const s = await own('students', p.id, tid); const item = accessoryByKey[str(body.item_key, 20)];
-    if (!item) throw bad('未知飾物');
+    if (!item) throw bad('未知背景');
     return db.tx(async () => {
       const cur = await studentFull(s.id);
       if ((await db.get('SELECT 1 x FROM student_accessories WHERE student_id = ? AND item_key = ?', s.id, item.key))) throw bad(`已經買咗「${item.name}」`);
       if (cur.score - cur.spent < item.cost) throw bad(`${s.name} 可用分數只有 ${cur.score - cur.spent} 分，不夠買「${item.name}」（${item.cost} 分）`);
       const sameSlot = ACCESSORIES.filter(a => a.slot === item.slot).map(a => a.key);
       const [ins] = await db.batch([
-        ['INSERT INTO redemptions (teacher_id, class_id, student_id, reward_id, title, cost) VALUES (?,?,?,NULL,?,?) RETURNING id', tid, s.class_id, s.id, `飾物：${item.name}`, item.cost],
+        ['INSERT INTO redemptions (teacher_id, class_id, student_id, reward_id, title, cost) VALUES (?,?,?,NULL,?,?) RETURNING id', tid, s.class_id, s.id, `小屋背景：${item.name}`, item.cost],
         [`UPDATE student_accessories SET equipped = 0 WHERE student_id = ? AND item_key IN (${inList(sameSlot)})`, s.id, ...sameSlot]]);
       (await db.run('INSERT INTO student_accessories (teacher_id, student_id, item_key, redemption_id, equipped) VALUES (?,?,?,?,1)', tid, s.id, item.key, ins.rows[0].id));
       return { owned: await accessoriesOf(s.id), student: await studentFull(s.id) };
@@ -291,7 +291,7 @@ export function createApi(db) {
       ['UPDATE student_accessories SET equipped = ? WHERE student_id = ? AND item_key = ?', body.equipped ? 1 : 0, s.id, item.key]]));
     return { owned: await accessoriesOf(s.id), student: await studentFull(s.id) };
   });
-  // 退回飾物（老師撳錯）：分數退返
+  // 退回背景（老師撳錯）：分數退返
   on('DELETE', '/students/:id/accessories/:key', async ({ tid, p }) => {
     const s = await own('students', p.id, tid);
     const a = await db.get('SELECT * FROM student_accessories WHERE student_id = ? AND item_key = ?', s.id, p.key); if (!a) throw notFound();

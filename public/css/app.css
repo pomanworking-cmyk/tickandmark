@@ -1014,15 +1014,15 @@ body:has(.selbar) .toasts { bottom: calc(96px + env(safe-area-inset-bottom, 0px)
   body.print-cert { background: #fff !important; }
 }
 
-/* ---------- 寵物飾物（像素畫，按每隻寵物量度嘅位置疊上去） ---------- */
-.avatar .gear { position: absolute; display: block; pointer-events: none; z-index: 2; line-height: 0; filter: drop-shadow(0 1.5px 2px rgba(90, 55, 30, .28)); }
-.avatar .gear svg { display: block; width: 100%; height: auto; overflow: visible; }
-.avatar.locked .gear { filter: grayscale(1); opacity: .7; }
-.gear-side svg { animation: gear-float 2.8s ease-in-out infinite; transform-origin: 50% 100%; }
-@keyframes gear-float { 50% { transform: translateY(-8%) rotate(4deg); } }
-@media (prefers-reduced-motion: reduce) { .gear-side svg { animation: none; } }
-.shop-icon { display: grid; place-items: center; width: 64px; height: 52px; }
-.shop-icon svg { max-width: 100%; max-height: 100%; width: auto; height: 100%; }
-
-/* 背後嘅飾物（翼、披風）放喺寵物後面，只露出邊位 */
-.avatar .pf > img { position: relative; z-index: 1; }
+/* ---------- 寵物小屋背景（放喺寵物後面嘅小場景；寵物原圖唔改） ---------- */
+.avatar .bg-scene { position: absolute; inset: 2%; border-radius: 24%; overflow: hidden; z-index: 0; box-shadow: 0 2px 8px rgba(120, 80, 60, .18); }
+.avatar .bg-scene svg, .bg-thumb svg { display: block; width: 100%; height: 100%; }
+.avatar .bg-scene::after, .bg-thumb::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .85); pointer-events: none; }
+.avatar.has-bg .pf { z-index: 1; }
+.avatar.has-bg img { padding: 7%; box-sizing: border-box; }
+.avatar.has-bg:not(.locked) img { filter: drop-shadow(0 3px 4px rgba(60, 40, 30, .25)); }
+.avatar.locked .bg-scene { filter: grayscale(1) brightness(1.05); opacity: .75; }
+.pr-pet .bg-scene, .garden .bg-scene { display: none; }
+.pr-pet .avatar.has-bg img, .garden .avatar.has-bg img { padding: 0; }
+.bg-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.bg-thumb { position: relative; display: block; width: 100%; max-width: 128px; aspect-ratio: 1; border-radius: 22%; overflow: hidden; box-shadow: 0 2px 6px rgba(120, 80, 60, .15); }

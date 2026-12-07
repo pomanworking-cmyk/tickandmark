@@ -646,7 +646,7 @@ test('寵物庫：進化後放入寵物庫，再揀下一隻蛋（伺服器與�
   assert.deepEqual(d, s, '示範後端與伺服器結果一致');
 });
 
-test('每日主題、飾物店（伺服器與示範後端一致）', async () => {
+test('每日主題、寵物小屋背景（伺服器與示範後端一致）', async () => {
   const { openSqlite } = await import('../server/db-sqlite.js');
   const { createApp } = await import('../server/app.js');
   const server = () => {
@@ -675,19 +675,19 @@ test('每日主題、飾物店（伺服器與示範後端一致）', async () =>
     out.day2 = await call('PUT', `/classes/${c.id}/day`, { date: '2026-11-27', title: '小組合作日', effect: '' });
     out.dayGet = await call('GET', `/classes/${c.id}/day`, null, { date: '2026-11-27' });
     out.otherDay = await call('GET', `/classes/${c.id}/day`, null, { date: '2026-11-28' });
-    // 飾物
+    // 寵物小屋背景
     const [s1] = (await call('POST', `/classes/${c.id}/students`, { students: [{ name: 'S1', score: 50 }] })).created;
-    let r = await call('POST', `/students/${s1.id}/accessories`, { item_key: 'bow' });
-    r = await call('POST', `/students/${s1.id}/accessories`, { item_key: 'crown' }); // 同位置：自動除低蝴蝶結
+    let r = await call('POST', `/students/${s1.id}/accessories`, { item_key: 'sakura' });
+    r = await call('POST', `/students/${s1.id}/accessories`, { item_key: 'rainbow' }); // 一次用一幅：自動收起櫻花
     out.buy = { gear: r.student.gear, spent: r.student.spent, owned: strip(r.owned).map(a => [a.item_key, a.equipped]) };
-    await assert.rejects(call('POST', `/students/${s1.id}/accessories`, { item_key: 'crown' }), /已經買咗/);
-    await assert.rejects(call('POST', `/students/${s1.id}/accessories`, { item_key: 'tophat' }), /不夠/);
+    await assert.rejects(call('POST', `/students/${s1.id}/accessories`, { item_key: 'rainbow' }), /已經買咗/);
+    await assert.rejects(call('POST', `/students/${s1.id}/accessories`, { item_key: 'night' }), /不夠/);
     await assert.rejects(call('POST', `/students/${s1.id}/accessories`, { item_key: 'nope' }), /未知/);
-    r = await call('PATCH', `/students/${s1.id}/accessories/bow`, { equipped: true });
+    r = await call('PATCH', `/students/${s1.id}/accessories/sakura`, { equipped: true });
     out.swap = r.student.gear;
-    r = await call('PATCH', `/students/${s1.id}/accessories/bow`, { equipped: false });
+    r = await call('PATCH', `/students/${s1.id}/accessories/sakura`, { equipped: false });
     out.off = r.student.gear;
-    r = await call('DELETE', `/students/${s1.id}/accessories/crown`);
+    r = await call('DELETE', `/students/${s1.id}/accessories/rainbow`);
     out.refund = { spent: r.student.spent, owned: r.owned.map(a => a.item_key) };
     out.full = (await call('GET', `/classes/${c.id}/full`)).students.map(s => [s.gear, s.spent]);
     await call('DELETE', `/classes/${c.id}`);
@@ -699,9 +699,35 @@ test('每日主題、飾物店（伺服器與示範後端一致）', async () =>
   assert.equal(s.themes.length, 6); assert.equal(s.afterDefaults, 6);
   assert.deepEqual(s.day0, { theme: null }); assert.equal(s.day1.theme.effect, 'no_deduct');
   assert.deepEqual(s.dayGet, { theme: { date: '2026-11-27', title: '小組合作日', effect: '' } }); assert.deepEqual(s.otherDay, { theme: null });
-  assert.deepEqual(s.buy, { gear: '["crown"]', spent: 42, owned: [['bow', 0], ['crown', 1]] });
-  assert.equal(s.swap, '["bow"]'); assert.equal(s.off, '[]');
-  assert.deepEqual(s.refund, { spent: 12, owned: ['bow'] });
-  assert.deepEqual(s.full, [['[]', 12]]); assert.equal(s.classes, 0);
+  assert.deepEqual(s.buy, { gear: '["rainbow"]', spent: 45, owned: [['sakura', 0], ['rainbow', 1]] });
+  assert.equal(s.swap, '["sakura"]'); assert.equal(s.off, '[]');
+  assert.deepEqual(s.refund, { spent: 15, owned: ['sakura'] });
+  assert.deepEqual(s.full, [['[]', 15]]); assert.equal(s.classes, 0);
   assert.deepEqual(d, s, '示範後端與伺服器結果一致');
+});
+
+test('停用嘅舊飾物：自動退分同刪除，新背景唔受影響', async () => {
+  const { retireItems } = await import('../server/db-common.js');
+  const { openSqlite } = await import('../server/db-sqlite.js');
+  const { createApp } = await import('../server/app.js');
+  const { ACCESSORIES } = await import('../public/shared/pet-logic.js');
+  const db = openSqlite(':memory:'); const app = createApp({ db, allowRegistration: true }); let cookie = '';
+  const call = async (method, path, body) => {
+    const r = await app({ method, path, query: {}, headers: { 'x-tm': '1', cookie }, bodyText: body ? JSON.stringify(body) : '', ip: '1' });
+    const sc = r.headers['Set-Cookie']; if (sc) cookie = sc.split(';')[0];
+    if (r.status >= 400) throw new Error(r.body.error); return r.body;
+  };
+  await call('POST', '/auth/register', { email: 'r@x.hk', name: 'R', password: 'Password123' });
+  const c = await call('POST', '/classes', { name: '3A' });
+  const [s1] = (await call('POST', `/classes/${c.id}/students`, { students: [{ name: 'S1', score: 50 }] })).created;
+  await call('POST', `/students/${s1.id}/accessories`, { item_key: 'meadow' });
+  // 模擬以前買咗嘅舊飾物（皇冠 30 分）
+  const t = await db.get('SELECT teacher_id FROM students WHERE id = ?', s1.id);
+  const red = await db.get("INSERT INTO redemptions (teacher_id, class_id, student_id, reward_id, title, cost) VALUES (?,?,?,NULL,'飾物：皇冠',30) RETURNING id", t.teacher_id, c.id, s1.id);
+  await db.run("INSERT INTO student_accessories (teacher_id, student_id, item_key, redemption_id, equipped) VALUES (?,?,'crown',?,1)", t.teacher_id, s1.id, red.id);
+  assert.equal((await call('GET', `/students/${s1.id}/accessories`)).student.spent, 40);
+  const keys = ACCESSORIES.map(a => a.key);
+  await retireItems(db, keys); await retireItems(db, keys); // 做兩次都冇問題
+  const r = await call('GET', `/students/${s1.id}/accessories`);
+  assert.equal(r.student.spent, 10); assert.deepEqual(r.owned.map(o => o.item_key), ['meadow']); assert.equal(r.student.gear, '["meadow"]');
 });

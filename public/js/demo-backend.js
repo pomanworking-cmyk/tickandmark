@@ -172,11 +172,11 @@ export function createDemoBackend(initial) {
   });
   on('GET', '/students/:id/accessories', ({ tid, p }) => { const s = own('students', p.id, tid); return { owned: accessoriesOf(s.id), student: studentFull(s.id) }; });
   on('POST', '/students/:id/accessories', ({ tid, p, body }) => {
-    const s = own('students', p.id, tid); const item = accessoryByKey[str(body.item_key, 20)]; if (!item) throw bad('未知飾物');
+    const s = own('students', p.id, tid); const item = accessoryByKey[str(body.item_key, 20)]; if (!item) throw bad('未知背景');
     const cur = studentFull(s.id);
     if (S.student_accessories.some(a => a.student_id === s.id && a.item_key === item.key)) throw bad(`已經買咗「${item.name}」`);
     if (cur.score - cur.spent < item.cost) throw bad(`${s.name} 可用分數只有 ${cur.score - cur.spent} 分，不夠買「${item.name}」（${item.cost} 分）`);
-    const x = insert('redemptions', { teacher_id: tid, class_id: s.class_id, student_id: s.id, reward_id: null, title: `飾物：${item.name}`, cost: item.cost, undone_at: null });
+    const x = insert('redemptions', { teacher_id: tid, class_id: s.class_id, student_id: s.id, reward_id: null, title: `小屋背景：${item.name}`, cost: item.cost, undone_at: null });
     S.student_accessories.forEach(a => { if (a.student_id === s.id && accessoryByKey[a.item_key]?.slot === item.slot) a.equipped = 0; });
     insert('student_accessories', { teacher_id: tid, student_id: s.id, item_key: item.key, redemption_id: x.id, equipped: 1 });
     return { owned: accessoriesOf(s.id), student: studentFull(s.id) };

@@ -1,7 +1,7 @@
 // Tick and Mark 前端（繁體中文單頁應用）
 import { GET, POST, PUT, PATCH, DEL, uid, IS_DEMO } from './api.js';
 import { esc, $, $$, avatar, dexImage, xpBar, petStatus, toast, openDialog, confirmBox, celebrate, ICON, fmtDate, fmtTime, signed } from './ui.js';
-import { gearSVG } from './gear.js';
+import { backdropSVG } from './backdrops.js';
 import { SPECIES, STAGES, STAGE_LABELS, speciesByKey, petLabel, progressInfo, hungerLevel, hungerMessage, schoolDaysBetween, normalizeThresholds, ACCESSORIES, accessoryByKey } from '../shared/pet-logic.js';
 import { readFileToStudents, textToStudents, ocrImage } from './importer.js';
 
@@ -272,7 +272,7 @@ function pointSheet(ids) {
     <form class="row" data-custom><label class="field"><span>自訂原因</span><input class="input" id="pt-reason" name="reason" maxlength="60" placeholder="例如：朗讀出色"></label>
       <label class="field" style="flex:0 0 100px"><span>分數</span><input class="input num" id="pt-delta" name="delta" type="number" min="-100" max="100" value="1" required></label>
       <button class="btn blue">給分</button></form>
-    ${list.length === 1 ? `<div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost sm" data-redeem>🎁 兌換獎勵（可用 ${list[0].score - (list[0].spent || 0)} 分）</button>${list[0].pet ? '<button class="btn ghost sm" data-shop>🛍️ 飾物店</button>' : ''}<a class="btn ghost sm" href="#/s/${list[0].id}">查看學生資料 →</a></div>` : ''}`);
+    ${list.length === 1 ? `<div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost sm" data-redeem>🎁 兌換獎勵（可用 ${list[0].score - (list[0].spent || 0)} 分）</button>${list[0].pet ? '<button class="btn ghost sm" data-shop>🏠 寵物小屋</button>' : ''}<a class="btn ghost sm" href="#/s/${list[0].id}">查看學生資料 →</a></div>` : ''}`);
   const done = async (opts) => {
     $$('button', d).forEach(b => { b.disabled = true; });
     try { await givePoints(ids, opts); d.close(); room.sel.clear(); room.multi = false; if ($('#room-grid')) renderRoom(); }
@@ -1735,7 +1735,7 @@ function badgeList(s, d) {
     ['❓', '答題高手', '每日一題答啱 5 次', ev.filter(e => e.reason === '每日一題答啱').length >= 5],
     ['🤝', '樂於助人', '因「幫助同學」加分 3 次', ev.filter(e => e.tag_label === '幫助同學').length >= 3],
     ['🔓', '解凍勇士', '答啱問題，幫寵物解除冰封', !!pet?.unlocked_at],
-    ['🛍️', '時尚寵物', '幫寵物戴上飾物', gear.length > 0],
+    ['🏠', '溫暖小屋', '幫寵物佈置小屋背景', gear.length > 0],
   ];
 }
 function badgePanel(s, d) {
@@ -1767,19 +1767,18 @@ function openCertificate(s, coll) {
   };
 }
 
-// ---------- 寵物飾物店：用可用分數（總分減已兌換）購買，每個位置戴一件 ----------
+// ---------- 寵物小屋：用可用分數（總分減已兌換）買背景，一次用一幅 ----------
 async function openShop(s, after) {
   let data; try { data = await GET(`/students/${s.id}/accessories`); } catch (err) { return fail(err); }
-  const SLOT = { head: '頭頂', face: '面', neck: '頸', body: '身上', back: '背後', side: '身邊' };
-  const d = openDialog(`<div class="sheet-head"><h2>🛍️ 寵物飾物店</h2><button class="btn ghost" data-close>✕</button></div><div class="shop" id="shop"></div>`, { full: true });
+  const d = openDialog(`<div class="sheet-head"><h2>🏠 寵物小屋</h2><button class="btn ghost" data-close>✕</button></div><div class="shop" id="shop"></div>`, { full: true });
   const sync = (stu) => { const st = students().find(x => x.id === stu.id); if (st) { st.gear = stu.gear; st.spent = stu.spent; st.score = stu.score; } Object.assign(s, { gear: stu.gear, spent: stu.spent }); };
   const draw = (flash) => {
     const stu = data.student; const avail = stu.score - stu.spent; const owned = new Map(data.owned.map(o => [o.item_key, o]));
     $('#shop', d).innerHTML = `<div class="shop-top"><div class="shop-pet${flash ? ' sparkle' : ''}">${avatar(stu, 150)}</div>
-        <div><b class="shop-name">${esc(stu.name)}</b><div class="shop-pts">可用分數 <b class="num">${avail}</b> 分</div><div class="muted small">買飾物會用可用分數，總分同寵物 XP 唔變。換新蛋都會保留飾物。</div></div></div>
-      <div class="shop-grid">${ACCESSORIES.map(a => { const o = owned.get(a.key);
-        return `<div class="shop-item${o?.equipped ? ' on' : ''}"><span class="shop-icon">${gearSVG(a.key, true)}</span><b>${esc(a.name)}</b><span class="muted small">${SLOT[a.slot]}・${a.cost} 分</span>
-          ${o ? `<button class="btn sm ${o.equipped ? '' : 'primary'}" data-wear="${a.key}" data-on="${o.equipped ? 0 : 1}">${o.equipped ? '除低' : '戴上'}</button><button class="link-btn small" data-refund="${a.key}">退回</button>`
+        <div><b class="shop-name">${esc(stu.name)}</b><div class="shop-pts">可用分數 <b class="num">${avail}</b> 分</div><div class="muted small">用分數幫寵物買一個新家！一次用一幅背景，買咗嘅可以隨時轉。總分同寵物 XP 唔變，換新蛋都會保留。</div></div></div>
+      <div class="shop-grid bg-grid">${ACCESSORIES.map(a => { const o = owned.get(a.key);
+        return `<div class="shop-item${o?.equipped ? ' on' : ''}"><span class="bg-thumb">${backdropSVG(a.key)}</span><b>${esc(a.name)}</b><span class="muted small">${o ? (o.equipped ? '用緊' : '已擁有') : `${a.cost} 分`}</span>
+          ${o ? `<button class="btn sm ${o.equipped ? '' : 'primary'}" data-wear="${a.key}" data-on="${o.equipped ? 0 : 1}">${o.equipped ? '收起' : '用呢幅'}</button><button class="link-btn small" data-refund="${a.key}">退回</button>`
             : `<button class="btn sm primary" data-buy="${a.key}"${avail < a.cost ? ' disabled' : ''}>${avail < a.cost ? `差 ${a.cost - avail} 分` : '買'}</button>`}</div>`; }).join('')}</div>`;
   };
   draw();
@@ -1951,7 +1950,7 @@ async function renderStudent(id) {
           <div style="display:flex;justify-content:space-between" class="small"><span>XP <b class="num">${pet.xp}</b></span><span>${p.next ? `再 ${p.remaining} XP ${pet.stage === 'egg' ? '孵化' : '成為' + STAGE_LABELS[p.next]}` : '已完全進化'}</span></div>
           ${xpBar(pet, th)}
           <div class="timeline">${STAGES.map((st, i) => `<div class="${i <= STAGES.indexOf(pet.stage) ? '' : 'locked'} ${st === pet.stage ? 'cur' : ''}">${dexImage(pet.species_key, st)}<div class="t">${STAGE_LABELS[st]}</div></div>`).join('')}</div>
-          <div class="row" style="justify-content:center">${pet.locked ? '<button class="btn sm primary" data-act="unlock">🔓 問問題解鎖</button>' : ''}${pet.stage === 'evolved' && !pet.locked ? '<button class="btn sm primary" data-act="nextegg">🏆 放入寵物庫・揀下一隻蛋</button>' : ''}<button class="btn sm" data-act="shop">🛍️ 飾物店</button><button class="btn sm" data-act="rename">改名</button>${pet.stage === 'egg' ? '<button class="btn sm" data-act="swap">更換蛋</button>' : ''}</div>`
+          <div class="row" style="justify-content:center">${pet.locked ? '<button class="btn sm primary" data-act="unlock">🔓 問問題解鎖</button>' : ''}${pet.stage === 'evolved' && !pet.locked ? '<button class="btn sm primary" data-act="nextegg">🏆 放入寵物庫・揀下一隻蛋</button>' : ''}<button class="btn sm" data-act="shop">🏠 寵物小屋</button><button class="btn sm" data-act="rename">改名</button>${pet.stage === 'egg' ? '<button class="btn sm" data-act="swap">更換蛋</button>' : ''}</div>`
         : `<h2>未派蛋</h2><p class="muted small">到「寵物」頁為這位學生派蛋。派蛋之後的加分才會成為 XP。</p><a class="btn" href="#/c/${d.class.id}/pets">去派蛋</a>`}
       </section>
       <div class="stack">

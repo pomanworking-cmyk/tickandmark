@@ -163,30 +163,21 @@ export function lockInfo(pet, rows, days = DEFAULT_LOCK_DAYS, now = new Date()) 
   return titles.length ? { locked: true, titles } : none;
 }
 
-// ---------- 寵物飾物（用兌換分數購買；每個位置只可以戴一件） ----------
-// slot：head 頭頂、face 面、neck 頸、body 身上（心口）、back 背後（喺寵物後面露出嚟）、side 身邊
+// ---------- 寵物小屋背景（用可用分數購買；一次用一幅，屬於學生，換新蛋都保留） ----------
+// 沿用「飾物」嘅資料表同 API（slot 一律係 bg）。舊飾物已停用，啟動時會自動退分（見 server/db-common.js）。
 export const ACCESSORIES = [
-  { key: 'flower', name: '小花', icon: '🌸', slot: 'head', cost: 8 },
-  { key: 'bow', name: '蝴蝶結', icon: '🎀', slot: 'head', cost: 12 },
-  { key: 'tophat', name: '紳士帽', icon: '🎩', slot: 'head', cost: 20 },
-  { key: 'crown', name: '皇冠', icon: '👑', slot: 'head', cost: 30 },
-  { key: 'glasses', name: '太陽眼鏡', icon: '🕶️', slot: 'face', cost: 15 },
-  { key: 'scarf', name: '頸巾', icon: '🧣', slot: 'neck', cost: 12 },
-  { key: 'medal', name: '金牌', icon: '🏅', slot: 'neck', cost: 25 },
-  { key: 'balloon', name: '氣球', icon: '🎈', slot: 'side', cost: 10 },
-  { key: 'star', name: '星星', icon: '⭐', slot: 'side', cost: 15 },
-  { key: 'partyhat', name: '生日帽', icon: '🥳', slot: 'head', cost: 10 },
-  { key: 'wizardhat', name: '魔法帽', icon: '🧙', slot: 'head', cost: 25 },
-  { key: 'roundglasses', name: '圓框眼鏡', icon: '👓', slot: 'face', cost: 12 },
-  { key: 'heartglasses', name: '心心眼鏡', icon: '💕', slot: 'face', cost: 18 },
-  { key: 'bowtie', name: '煲呔', icon: '🎀', slot: 'neck', cost: 10 },
-  { key: 'sash', name: '冠軍彩帶', icon: '🎗️', slot: 'body', cost: 20 },
-  { key: 'heartpin', name: '心心襟章', icon: '💖', slot: 'body', cost: 8 },
-  { key: 'wings', name: '天使翼', icon: '🪽', slot: 'back', cost: 35 },
-  { key: 'butterfly', name: '蝴蝶翼', icon: '🦋', slot: 'back', cost: 30 },
-  { key: 'schoolbag', name: '小書包', icon: '🎒', slot: 'body', cost: 15 },
-  { key: 'wand', name: '魔法棒', icon: '🪄', slot: 'side', cost: 18 },
-  { key: 'icecream', name: '雪糕', icon: '🍦', slot: 'side', cost: 10 },
+  { key: 'meadow', name: '草地小屋', icon: '🏡', slot: 'bg', cost: 10 },
+  { key: 'sakura', name: '櫻花樹下', icon: '🌸', slot: 'bg', cost: 15 },
+  { key: 'beach', name: '金色沙灘', icon: '🏖️', slot: 'bg', cost: 15 },
+  { key: 'ocean', name: '海底世界', icon: '🐚', slot: 'bg', cost: 20 },
+  { key: 'forest', name: '森林小徑', icon: '🌳', slot: 'bg', cost: 20 },
+  { key: 'autumn', name: '秋日楓葉', icon: '🍁', slot: 'bg', cost: 20 },
+  { key: 'snow', name: '雪花冬日', icon: '❄️', slot: 'bg', cost: 25 },
+  { key: 'candy', name: '糖果王國', icon: '🍭', slot: 'bg', cost: 25 },
+  { key: 'rainbow', name: '彩虹雲朵', icon: '🌈', slot: 'bg', cost: 30 },
+  { key: 'night', name: '星空夜晚', icon: '🌙', slot: 'bg', cost: 30 },
+  { key: 'space', name: '太空探險', icon: '🪐', slot: 'bg', cost: 40 },
+  { key: 'castle', name: '魔法城堡', icon: '🏰', slot: 'bg', cost: 40 },
 ];
 export const accessoryByKey = Object.fromEntries(ACCESSORIES.map(a => [a.key, a]));
 

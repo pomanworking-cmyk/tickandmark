@@ -37,3 +37,14 @@ export async function initSchema(db) {
   const stmts = splitSql(SCHEMA);
   if (db.execMany) await db.execMany(stmts); else for (const stmt of stmts) await db.run(stmt);
 }
+
+// 已停用嘅商品（例如舊飾物）：自動退回分數並刪除，學生唔會蝕分。每次冷啟動都安全（冇嘢做就乜都唔改）。
+export async function retireItems(db, validKeys) {
+  if (!validKeys.length) return;
+  const q = validKeys.map(() => '?').join(',');
+  const old = await db.get(`SELECT COUNT(*) AS n FROM student_accessories WHERE item_key NOT IN (${q})`, ...validKeys);
+  if (!old?.n) return;
+  await db.tx(() => db.batch([
+    [`UPDATE redemptions SET undone_at = ? WHERE undone_at IS NULL AND id IN (SELECT redemption_id FROM student_accessories WHERE item_key NOT IN (${q}))`, new Date().toISOString(), ...validKeys],
+    [`DELETE FROM student_accessories WHERE item_key NOT IN (${q})`, ...validKeys]]));
+}
