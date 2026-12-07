@@ -1,5 +1,6 @@
 // 介面共用工具：轉義、提示、確認、寵物頭像、加分祝賀。
 import { petImageUrl, petLabel, progressInfo, STAGE_LABELS, speciesByKey, accessoryByKey } from '../shared/pet-logic.js';
+import { gearOverlay } from './gear.js';
 
 export const ASSET_BASE = globalThis.TM_ASSET_BASE || '';
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -25,9 +26,10 @@ document.addEventListener('error', (e) => {
 
 // ---------- 寵物頭像：全站只用這一個函數 ----------
 // 有寵物 → 依 StudentPet.species_key + stage 取圖；未派蛋 → 姓名首字。
-export function gearHTML(gear) {
+export function gearHTML(gear, pet) {
   let keys = []; try { keys = Array.isArray(gear) ? gear : JSON.parse(gear || '[]'); } catch { keys = []; }
-  return keys.map(k => accessoryByKey[k]).filter(Boolean).map(a => `<span class="gear gear-${a.slot}" aria-hidden="true">${a.icon}</span>`).join('');
+  keys = keys.filter(k => accessoryByKey[k]); if (!keys.length || !pet) return '';
+  return gearOverlay(keys, pet.species_key, pet.stage, k => accessoryByKey[k].slot);
 }
 export function avatar(student, size) {
   const style = size ? ` style="--size:${typeof size === 'number' ? size + 'px' : size}"` : '';
@@ -37,11 +39,11 @@ export function avatar(student, size) {
   }
   if (pet.student_record_id !== student.id) throw new Error('寵物與學生對應錯誤'); // 防止錯配
   // 冰封中（欠交功課太耐）：變灰並加鎖頭；飾物疊喺寵物上面（唔改寵物原圖）
-  return `<span class="avatar${pet.locked ? ' locked' : ''}" data-student="${student.id}" data-species="${pet.species_key}" data-stage="${pet.stage}"${pet.locked ? ' data-locked="1"' : ''}${style}><img src="${petImageUrl(pet, ASSET_BASE)}" alt="${esc(petLabel(pet))}${pet.locked ? '（冰封中）' : ''}" draggable="false">${gearHTML(student.gear)}${pet.locked ? '<span class="lock-badge" aria-hidden="true">🔒</span>' : ''}</span>`;
+  return `<span class="avatar${pet.locked ? ' locked' : ''}" data-student="${student.id}" data-species="${pet.species_key}" data-stage="${pet.stage}"${pet.locked ? ' data-locked="1"' : ''}${style}><span class="pf"><img src="${petImageUrl(pet, ASSET_BASE)}" alt="${esc(petLabel(pet))}${pet.locked ? '（冰封中）' : ''}" draggable="false">${gearHTML(student.gear, pet)}</span>${pet.locked ? '<span class="lock-badge" aria-hidden="true">🔒</span>' : ''}</span>`;
 }
 // 圖鑑用：品種＋階段（不屬於任何學生）
 export function dexImage(species_key, stage, extraClass = '') {
-  return `<span class="avatar ${extraClass}" data-species="${species_key}" data-stage="${stage}"><img src="${petImageUrl({ species_key, stage }, ASSET_BASE)}" alt="${esc(speciesByKey[species_key].name + STAGE_LABELS[stage])}"></span>`;
+  return `<span class="avatar ${extraClass}" data-species="${species_key}" data-stage="${stage}"><span class="pf"><img src="${petImageUrl({ species_key, stage }, ASSET_BASE)}" alt="${esc(speciesByKey[species_key].name + STAGE_LABELS[stage])}"></span></span>`;
 }
 export function xpBar(pet, thresholds) {
   if (!pet) return '';

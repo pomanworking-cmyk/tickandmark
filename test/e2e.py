@@ -596,10 +596,12 @@ try:
         page.click('[data-buy="flower"]'); page.wait_for_selector('text=已買「小花」')
         st = api(page, 'GET', f"/students/{rich['id']}")['student']
         check('飾物店：買咗會扣可用分數，總分唔變', st['spent'] == rich['spent'] + 8 and st['score'] == rich['score'] and st['gear'] == '["flower"]')
-        check('飾物店：寵物戴上飾物', page.locator('.shop-pet .gear-head').inner_text() == '🌸')
+        check('飾物店：寵物戴上像素飾物（唔用 emoji）', page.locator('.shop-pet .gear-flower svg rect').count() > 10 and '🌸' not in page.inner_text('.shop'))
         page.screenshot(path=f'{OUT}/shop.png'); page.keyboard.press('Escape')
-        goto(page, BASE + f"#/c/{ids['6C']}/room"); page.wait_for_selector(f'.stu[data-id="{rich["id"]}"] .gear-head')
-        check('飾物店：課室學生卡都見到飾物', page.inner_text(f'.stu[data-id="{rich["id"]}"] .gear-head') == '🌸')
+        goto(page, BASE + f"#/c/{ids['6C']}/room"); page.wait_for_selector(f'.stu[data-id="{rich["id"]}"] .gear-flower')
+        pos = page.evaluate(f"""(() => {{ const a = document.querySelector('.stu[data-id="{rich["id"]}"] .avatar'); const g = a.querySelector('.gear-flower'); const r = a.getBoundingClientRect(), q = g.getBoundingClientRect();
+          return [a.dataset.species, a.dataset.stage, (q.left + q.width / 2 - r.left) / r.width, (q.top + q.height / 2 - r.top) / r.height]; }})()""")
+        check('飾物店：課室學生卡都見到飾物，按寵物量度位置擺（唔係固定喺中間）', pos[3] < 0.5, str(pos))
         # 進化大場面
         egg = next((x for x in api(page, 'GET', f"/classes/{ids['6C']}/full")['students'] if x['pet'] and x['pet']['stage'] == 'egg' and not x['pet']['locked']), None)
         if egg:

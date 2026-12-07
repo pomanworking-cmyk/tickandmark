@@ -102,9 +102,10 @@ td.num, th.num { text-align: right; }
 
 /* ---------- 寵物頭像（全站唯一樣式） ---------- */
 .avatar { position: relative; width: var(--size, 72px); height: var(--size, 72px); flex: none; display: grid; place-items: center; }
+.avatar .pf { position: relative; display: block; width: 100%; height: 100%; }
 .avatar img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(29,38,56,.15)); }
 .avatar .initial { width: 82%; height: 82%; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: calc(var(--size, 72px) * .36); background: var(--surface-2); border: 2px dashed var(--line); color: var(--muted); }
-.avatar[data-stage="egg"] img { animation: wobble 3.4s ease-in-out infinite; transform-origin: 50% 90%; }
+.avatar[data-stage="egg"] .pf { animation: wobble 3.4s ease-in-out infinite; transform-origin: 50% 90%; }
 @keyframes wobble { 0%, 86%, 100% { transform: rotate(0); } 89% { transform: rotate(-6deg); } 93% { transform: rotate(5deg); } 96% { transform: rotate(-2deg); } }
 .xpbar { height: 8px; border-radius: 99px; background: var(--gold-soft); overflow: hidden; }
 .xpbar > i { display: block; height: 100%; background: var(--gold); border-radius: 99px; transition: width .9s cubic-bezier(.2,.8,.2,1); }
@@ -169,7 +170,7 @@ dialog::backdrop { background: rgba(13, 19, 28, .45); }
 .cele-card { position: relative; background: var(--surface); border-radius: 26px; padding: 22px 26px 20px; width: min(380px, 100%); text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.25); animation: pop .45s cubic-bezier(.2,1.4,.4,1); overflow: hidden; }
 @keyframes pop { from { transform: scale(.6) translateY(20px); opacity: 0; } }
 .cele-card .avatar { --size: 190px; margin: 0 auto; }
-.cele-card .avatar img { animation: bob 1.6s ease-in-out infinite; }
+.cele-card .avatar .pf { animation: bob 1.6s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(-8px); } }
 .cele-card .who { font-size: 1.5rem; font-weight: 800; margin-top: 6px; }
 .cele-card .delta { font-family: var(--font-num); font-size: 3rem; font-weight: 800; color: var(--good); line-height: 1; animation: rise .6s .15s both; }
@@ -221,7 +222,7 @@ dialog.full .sheet { height: 100%; max-height: none; border-radius: 0; display: 
 @media (max-width: 820px) { .profile { grid-template-columns: minmax(0, 1fr); } }
 .pet-card { min-width: 0; background: radial-gradient(circle at 50% 35%, var(--gold-soft), var(--surface) 70%); border: 1px solid var(--line); border-radius: 22px; padding: 18px; text-align: center; display: grid; gap: 8px; }
 .pet-card > .avatar { --size: min(230px, 60vw); margin: 0 auto; }
-.pet-card > .avatar img { animation: bob 2.4s ease-in-out infinite; }
+.pet-card > .avatar .pf { animation: bob 2.4s ease-in-out infinite; }
 .timeline { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
 .timeline .avatar, .dex-cell .avatar { width: 100%; height: auto; aspect-ratio: 1; }
 .timeline .locked img { filter: brightness(0) opacity(.18); }
@@ -406,7 +407,8 @@ dialog.full .sheet { background: var(--bg); background-image: radial-gradient(#f
 .celebrate .cele-card { pointer-events: auto; cursor: pointer; }
 .celebrate.minus { background: rgba(255, 236, 241, .35); }
 .cele-card.minus { background: #fff; border-color: var(--bad-soft); width: min(300px, 100%); padding: 18px 22px; }
-.cele-card.minus .avatar img { animation: none; filter: saturate(.8); }
+.cele-card.minus .avatar .pf { animation: none; }
+.cele-card.minus .avatar img { filter: saturate(.8); }
 .cele-card.minus .delta { color: var(--bad); font-size: 2.4rem; animation: shake .4s; }
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 
@@ -481,7 +483,7 @@ dialog.full .sheet { background: var(--bg); background-image: radial-gradient(#f
 /* 抽人 */
 .stu.spot { border-color: var(--gold); background: var(--gold-soft); transform: scale(1.07); box-shadow: 0 0 0 5px rgba(255, 201, 77, .45), var(--shadow); z-index: 2; transition: transform .08s; }
 .pick-result { text-align: center; display: grid; justify-items: center; gap: 8px; }
-.pick-result .avatar img { animation: bob 1.6s ease-in-out infinite; }
+.pick-result .avatar .pf { animation: bob 1.6s ease-in-out infinite; }
 
 /* 全班目標能量瓶 */
 .jar-wrap { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
@@ -534,7 +536,7 @@ dialog.full .sheet { background: var(--bg); background-image: radial-gradient(#f
 .hungry-bubble.lv2 { color: #c2405c; border-color: #ffb3c2; box-shadow: 0 2px 0 #ffd3dc; }
 .hungry-bubble.lv2::after { border-color: #ffb3c2; }
 @keyframes beg { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-3px); } }
-.stu.hungry .avatar img { animation: droop 2.6s ease-in-out infinite; transform-origin: 50% 90%; }
+.stu.hungry .avatar .pf { animation: droop 2.6s ease-in-out infinite; transform-origin: 50% 90%; }
 .stu.hungry.h2 .avatar img { filter: saturate(.75) drop-shadow(0 3px 4px rgba(29,38,56,.15)); }
 @keyframes droop { 0%, 100% { transform: rotate(0) translateY(0); } 50% { transform: rotate(-3deg) translateY(2px); } }
 .hungry-pill { border-color: #ffd59e; background: #fff8ec; color: #9a5512; }
@@ -545,7 +547,7 @@ dialog.full .sheet { background: var(--bg); background-image: radial-gradient(#f
 .speech::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 12px; height: 12px; background: #fff; border-right: 2px solid #ffd59e; border-bottom: 2px solid #ffd59e; transform: translateX(-50%) rotate(45deg); }
 .speech.lv2 { border-color: #ffb3c2; color: #c2405c; } .speech.lv2::after { border-color: #ffb3c2; }
 @keyframes beg2 { 50% { transform: translateY(-3px); } }
-.pet-card.hungry > .avatar img { animation: droop 2.6s ease-in-out infinite; }
+.pet-card.hungry > .avatar .pf { animation: droop 2.6s ease-in-out infinite; }
 .fed-bubble { display: inline-block; background: var(--good-soft); color: var(--good); font-weight: 800; border-radius: 999px; padding: 3px 14px; margin-top: 4px; animation: rise .5s both; }
 .cele-multi .m .lv.fed { background: var(--good-soft); color: var(--good); }
 
@@ -916,22 +918,23 @@ body:has(.selbar) .toasts { bottom: calc(96px + env(safe-area-inset-bottom, 0px)
 
 /* ---------- 會郁嘅寵物 ---------- */
 .stu .avatar { position: relative; }
-.stu .avatar img { transform-origin: 50% 90%; animation: pet-breathe 3.4s ease-in-out infinite; }
-.stu:nth-child(3n+1) .avatar img { animation-delay: -1.1s; }
-.stu:nth-child(3n+2) .avatar img { animation-delay: -2.3s; }
-.stu .avatar[data-stage="egg"] img { animation: egg-idle 5s ease-in-out infinite; }
-.stu:nth-child(4n+1) .avatar[data-stage="egg"] img { animation-delay: -1.7s; }
-.stu:nth-child(4n+3) .avatar[data-stage="egg"] img { animation-delay: -3.4s; }
+.stu .avatar .pf { transform-origin: 50% 90%; animation: pet-breathe 3.4s ease-in-out infinite; }
+.stu:nth-child(3n+1) .avatar .pf { animation-delay: -1.1s; }
+.stu:nth-child(3n+2) .avatar .pf { animation-delay: -2.3s; }
+.stu .avatar[data-stage="egg"] .pf { animation: egg-idle 5s ease-in-out infinite; }
+.stu:nth-child(4n+1) .avatar[data-stage="egg"] .pf { animation-delay: -1.7s; }
+.stu:nth-child(4n+3) .avatar[data-stage="egg"] .pf { animation-delay: -3.4s; }
 @keyframes pet-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.035, .97) translateY(1px); } }
 @keyframes egg-idle { 0%, 70%, 100% { transform: rotate(0); } 76% { transform: rotate(-6deg); } 82% { transform: rotate(6deg); } 88% { transform: rotate(-3deg); } 94% { transform: rotate(2deg); } }
-.stu.hungry .avatar img { animation: pet-sleepy 4s ease-in-out infinite; filter: saturate(.85); }
+.stu.hungry .avatar .pf { animation: pet-sleepy 4s ease-in-out infinite; }
+.stu.hungry .avatar img { filter: saturate(.85); }
 @keyframes pet-sleepy { 0%, 100% { transform: rotate(-4deg) translateY(2px); } 50% { transform: rotate(4deg) translateY(3px); } }
 .stu.hungry .avatar::after { content: '💤'; position: absolute; top: -4%; right: -6%; font-size: calc(var(--size, 64px) * .26); animation: zzz 2.6s ease-in-out infinite; pointer-events: none; }
 @keyframes zzz { 0% { opacity: 0; transform: translate(0, 6px) scale(.7); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(10px, -14px) scale(1.1); } }
-.stu.hop .avatar img { animation: pet-hop .9s cubic-bezier(.3, 1.6, .5, 1); }
+.stu.hop .avatar .pf { animation: pet-hop .9s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes pet-hop { 0% { transform: translateY(0) scale(1); } 30% { transform: translateY(-22%) scale(1.08, .94); } 55% { transform: translateY(0) scale(1.1, .88); } 75% { transform: translateY(-6%); } 100% { transform: none; } }
-.stu.absent .avatar img, .stu .avatar.locked img { animation: none; }
-@media (prefers-reduced-motion: reduce) { .stu .avatar img, .stu.hungry .avatar::after, .evo-rays { animation: none !important; } }
+.stu.absent .avatar .pf, .stu .avatar.locked .pf { animation: none; }
+@media (prefers-reduced-motion: reduce) { .stu .avatar .pf, .stu.hungry .avatar::after, .evo-rays { animation: none !important; } }
 
 /* ---------- 寵物巡遊 ---------- */
 .parade { position: fixed; inset: 0; z-index: 90; overflow: hidden; background: linear-gradient(180deg, #bfe3ff 0%, #e4f3ff 42%, #fdf6ff 58%); }
@@ -949,8 +952,8 @@ body:has(.selbar) .toasts { bottom: calc(96px + env(safe-area-inset-bottom, 0px)
 .pr-pet { position: absolute; transform: translateX(-50%) scale(var(--scale, 1)); transform-origin: 50% 100%; border: none; background: none; padding: 0; cursor: pointer; display: grid; justify-items: center; }
 .pr-body { display: block; transform: scaleX(var(--dir, 1)); }
 .pr-body .avatar { --size: 96px; filter: drop-shadow(0 6px 4px rgba(40, 90, 60, .25)); }
-.pr-pet:not(.idle) .pr-body .avatar img { animation: pr-walk .5s ease-in-out infinite; }
-.pr-pet.idle .pr-body .avatar img { animation: pet-breathe 2.4s ease-in-out infinite; }
+.pr-pet:not(.idle) .pr-body .avatar .pf { animation: pr-walk .5s ease-in-out infinite; }
+.pr-pet.idle .pr-body .avatar .pf { animation: pet-breathe 2.4s ease-in-out infinite; }
 @keyframes pr-walk { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-9%) rotate(3deg); } }
 .pr-pet.small .pr-body .avatar { --size: 70px; }
 .pr-name { margin-top: -2px; padding: 1px 10px; border-radius: 999px; background: rgba(255,255,255,.88); font-weight: 800; font-size: .85rem; color: var(--ink); white-space: nowrap; }
@@ -963,15 +966,9 @@ body:has(.selbar) .toasts { bottom: calc(96px + env(safe-area-inset-bottom, 0px)
 .pr-bar b { flex: 1; font-family: var(--font-display); font-size: 1.1rem; }
 .pr-toggle { display: inline-flex; gap: 6px; align-items: center; font-weight: 700; font-size: .85rem; }
 .pr-tip { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 300; background: rgba(255,255,255,.75); border-radius: 999px; padding: 4px 14px; font-size: .8rem; font-weight: 700; color: #2f6b4a; }
-@media (prefers-reduced-motion: reduce) { .pr-cloud, .pr-pet .pr-body .avatar img { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .pr-cloud, .pr-pet .pr-body .avatar .pf { animation: none !important; } }
 
 /* ---------- 寵物飾物 ---------- */
-.avatar .gear { position: absolute; line-height: 1; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.2)); z-index: 2; }
-.gear-head { top: -10%; left: 50%; transform: translateX(-50%) rotate(-8deg); font-size: calc(var(--size, 64px) * .34); }
-.gear-face { top: 34%; left: 50%; transform: translateX(-50%); font-size: calc(var(--size, 64px) * .3); }
-.gear-neck { bottom: 6%; left: 50%; transform: translateX(-50%); font-size: calc(var(--size, 64px) * .28); }
-.gear-side { top: 28%; right: -10%; font-size: calc(var(--size, 64px) * .3); animation: gear-float 2.6s ease-in-out infinite; }
-@keyframes gear-float { 50% { transform: translateY(-12%) rotate(6deg); } }
 .link-btn { border: none; background: none; padding: 0 4px; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; }
 .shop { display: grid; gap: 16px; width: min(760px, 100%); margin: 0 auto; }
 .shop-top { display: flex; align-items: center; gap: 18px; padding: 12px 16px; border-radius: 22px; background: linear-gradient(135deg, #fff0f5, #fff8e8); }
@@ -1016,3 +1013,13 @@ body:has(.selbar) .toasts { bottom: calc(96px + env(safe-area-inset-bottom, 0px)
   body.print-cert .cert { width: 100%; box-shadow: none; padding: 0; }
   body.print-cert { background: #fff !important; }
 }
+
+/* ---------- 寵物飾物（像素畫，按每隻寵物量度嘅位置疊上去） ---------- */
+.avatar .gear { position: absolute; display: block; pointer-events: none; z-index: 2; line-height: 0; filter: drop-shadow(0 1px 0 rgba(58, 42, 63, .25)); }
+.avatar .gear svg { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.avatar.locked .gear { filter: grayscale(1); opacity: .7; }
+.gear-side svg { animation: gear-float 2.8s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes gear-float { 50% { transform: translateY(-8%) rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .gear-side svg { animation: none; } }
+.shop-icon { display: grid; place-items: center; width: 64px; height: 52px; }
+.shop-icon svg { max-width: 100%; max-height: 100%; width: auto; height: 100%; image-rendering: pixelated; }

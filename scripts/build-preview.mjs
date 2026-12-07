@@ -5,7 +5,7 @@ import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const out = path.resolve(process.argv[2] || path.join(ROOT, 'dist', 'preview'));
-const order = ['shared/pet-logic.js', 'js/demo-backend.js', 'js/demo-seed.js', 'js/api.js', 'js/ui.js', 'js/importer.js', 'js/app.js'];
+const order = ['shared/pet-logic.js', 'js/demo-backend.js', 'js/demo-seed.js', 'js/api.js', 'js/gear.js', 'js/ui.js', 'js/importer.js', 'js/app.js'];
 
 const strip = (src) => src
   .replace(/^import\s[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '')
