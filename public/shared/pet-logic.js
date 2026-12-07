@@ -164,7 +164,7 @@ export function lockInfo(pet, rows, days = DEFAULT_LOCK_DAYS, now = new Date()) 
 }
 
 // ---------- 寵物飾物（用兌換分數購買；每個位置只可以戴一件） ----------
-// slot：head 頭頂、face 面、neck 頸、side 身邊
+// slot：head 頭頂、face 面、neck 頸、body 身上（心口）、back 背後（喺寵物後面露出嚟）、side 身邊
 export const ACCESSORIES = [
   { key: 'flower', name: '小花', icon: '🌸', slot: 'head', cost: 8 },
   { key: 'bow', name: '蝴蝶結', icon: '🎀', slot: 'head', cost: 12 },
@@ -175,6 +175,18 @@ export const ACCESSORIES = [
   { key: 'medal', name: '金牌', icon: '🏅', slot: 'neck', cost: 25 },
   { key: 'balloon', name: '氣球', icon: '🎈', slot: 'side', cost: 10 },
   { key: 'star', name: '星星', icon: '⭐', slot: 'side', cost: 15 },
+  { key: 'partyhat', name: '生日帽', icon: '🥳', slot: 'head', cost: 10 },
+  { key: 'wizardhat', name: '魔法帽', icon: '🧙', slot: 'head', cost: 25 },
+  { key: 'roundglasses', name: '圓框眼鏡', icon: '👓', slot: 'face', cost: 12 },
+  { key: 'heartglasses', name: '心心眼鏡', icon: '💕', slot: 'face', cost: 18 },
+  { key: 'bowtie', name: '煲呔', icon: '🎀', slot: 'neck', cost: 10 },
+  { key: 'sash', name: '冠軍彩帶', icon: '🎗️', slot: 'body', cost: 20 },
+  { key: 'heartpin', name: '心心襟章', icon: '💖', slot: 'body', cost: 8 },
+  { key: 'wings', name: '天使翼', icon: '🪽', slot: 'back', cost: 35 },
+  { key: 'butterfly', name: '蝴蝶翼', icon: '🦋', slot: 'back', cost: 30 },
+  { key: 'schoolbag', name: '小書包', icon: '🎒', slot: 'body', cost: 15 },
+  { key: 'wand', name: '魔法棒', icon: '🪄', slot: 'side', cost: 18 },
+  { key: 'icecream', name: '雪糕', icon: '🍦', slot: 'side', cost: 10 },
 ];
 export const accessoryByKey = Object.fromEntries(ACCESSORIES.map(a => [a.key, a]));
 

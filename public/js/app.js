@@ -1770,7 +1770,7 @@ function openCertificate(s, coll) {
 // ---------- 寵物飾物店：用可用分數（總分減已兌換）購買，每個位置戴一件 ----------
 async function openShop(s, after) {
   let data; try { data = await GET(`/students/${s.id}/accessories`); } catch (err) { return fail(err); }
-  const SLOT = { head: '頭頂', face: '面', neck: '頸', side: '身邊' };
+  const SLOT = { head: '頭頂', face: '面', neck: '頸', body: '身上', back: '背後', side: '身邊' };
   const d = openDialog(`<div class="sheet-head"><h2>🛍️ 寵物飾物店</h2><button class="btn ghost" data-close>✕</button></div><div class="shop" id="shop"></div>`, { full: true });
   const sync = (stu) => { const st = students().find(x => x.id === stu.id); if (st) { st.gear = stu.gear; st.spent = stu.spent; st.score = stu.score; } Object.assign(s, { gear: stu.gear, spent: stu.spent }); };
   const draw = (flash) => {

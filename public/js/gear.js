@@ -16,7 +16,23 @@ const PAL = {
   L: '#a8dcff', // 淺藍（鏡片反光）
   O: '#ffb347', o: '#e8862a', // 橙
   s: '#9aa4b5', // 繩
+  V: '#a58bff', v: '#7458e0', // 紫
+  N: '#b07a45', // 木
+  M: '#c9f2e0', // 薄荷雪糕
 };
+// 由左右兩半砌出對稱圖案（例如眼鏡、翼）
+const join = (L, mid, R) => L.map((row, i) => row + mid[i] + R[i]);
+const mirror = (rows) => rows.map(r => [...r].reverse().join(''));
+const LENS = ['.KKKK.', 'KLWLLK', 'KLLLLK', 'KLLLLK', '.KKKK.'];
+const HEART = ['.KK.KK.', 'KPPKPPK', 'KPWPPPK', 'KPPPPPK', '.KPPPK.', '..KPK..', '...K...'];
+const WING = [
+  '......KKKKK', '....KKWWWWK', '...KWWWWWWK', '..KWWWWWWWK', '.KWWLWWWWWK', 'KWWWWLWWWWK',
+  'KWWWWWLWWWK', '.KWWWWWWWK.', '..KWWWLWWK.', '...KWWWWK..', '....KWWK...', '.....KK....',
+];
+const BFLY = [
+  'KKKK......', 'KVVVKK....', 'KVPPVVK...', 'KVPPPVVK..', '.KVPPVVVK.', '..KVVVVVVK',
+  '..KKKKKVVK', '.KPPPKKVK.', 'KPPWPPKK..', 'KPPPPPK...', '.KPPPK....', '..KKK.....',
+];
 const ART = {
   crown: [
     '.K....KK....K.',
@@ -113,6 +129,110 @@ const ART = {
     '....s....',
     '...s.....',
   ],
+  partyhat: [
+    '.....W.....',
+    '....WWW....',
+    '....KKK....',
+    '....KPK....',
+    '...KPBPK...',
+    '...KBPPK...',
+    '..KPPBPPK..',
+    '..KBPPPBK..',
+    '.KPPBPPPPK.',
+    '.KPBPPPBPK.',
+    'KPPPPBPPPPK',
+    'KKKKKKKKKKK',
+  ],
+  wizardhat: [
+    '.........KKK...',
+    '........KVVK...',
+    '.......KVVK....',
+    '......KVVVK....',
+    '......KVYVK....',
+    '.....KVYYYVK...',
+    '.....KVVYVVK...',
+    '....KVVVVVVVK..',
+    '....KVVVVVVVK..',
+    '...KvvvvvvvvvK.',
+    'KKKKKKKKKKKKKKK',
+    'KVVVVVVVVVVVVVK',
+    '.KKKKKKKKKKKKK.',
+  ],
+  roundglasses: join(LENS, ['....', 'KKKK', '....', '....', '....'], LENS),
+  heartglasses: join(HEART, ['...', 'KKK', '...', '...', '...', '...', '...'], HEART),
+  bowtie: [
+    'KK.......KK',
+    'KBKK...KKBK',
+    'KBBBKKKBBBK',
+    'KBBBKbKBBBK',
+    'KBBBKKKBBBK',
+    'KBKK...KKBK',
+    'KK.......KK',
+  ],
+  sash: [
+    'WRRKK.................',
+    'RWWRRK................',
+    'KRRWRRK...............',
+    '.KRRWRRKK.............',
+    '..KKRRWRRKKK..........',
+    '....KRRWKKBBKK........',
+    '.....KRRKBBBBK........',
+    '......KKBBYYBBK.......',
+    '.......KBBYYBBKK......',
+    '........KBBBBKRRK.....',
+    '........KKBBKKWRRK....',
+    '..........KKKRRWRRKK..',
+    '.............KKRRWRRK.',
+    '...............KRRWRRK',
+    '................KRRWWR',
+    '.................KKRRW',
+  ],
+  heartpin: HEART.map(r => r.replace(/P/g, 'R')),
+  wings: join(WING, Array(12).fill('................'), mirror(WING)),
+  schoolbag: [
+    '...KKKKKK...',
+    '..K......K..',
+    '..K......K..',
+    'KKKKKKKKKKKK',
+    'KRRRRRRRRRRK',
+    'KRWRRRRRRRRK',
+    'KKKKKYYKKKKK',
+    'KRRRRYYRRRRK',
+    'KRRRRRRRRRRK',
+    'KRRrRRRRRrRK',
+    'KrRRRRRRRRrK',
+    '.KKKKKKKKKK.',
+  ],
+  butterfly: join(BFLY, Array(12).fill('..................'), mirror(BFLY)),
+  wand: [
+    '...K...',
+    '..KYK..',
+    'KKYYYKK',
+    '.KYWYK.',
+    '.KYKYK.',
+    '.KK.KK.',
+    '...N...',
+    '...N...',
+    '...N...',
+    '...N...',
+    '...N...',
+    '..KNK..',
+    '..KKK..',
+  ],
+  icecream: [
+    '..KKK..',
+    '.KPPPK.',
+    'KPWPPPK',
+    'KPPPPPK',
+    'KMMMMMK',
+    'KMWMMMK',
+    'KKKKKKK',
+    '.KOoOK.',
+    '.KoOoK.',
+    '..KOK..',
+    '..KoK..',
+    '...K...',
+  ],
   star: [
     '.....K.....',
     '....KYK....',
@@ -155,6 +275,18 @@ const ITEM = {
   medal: { size: 0.32, ay: 0.08 },
   balloon: { size: 1, ay: 0.4 },
   star: { size: 0.72, ay: 0.5 },
+  partyhat: { size: 0.5, ay: 0.92, rot: 10 },
+  wizardhat: { size: 0.78, ay: 0.9 },
+  roundglasses: { size: 0.95, ay: 0.4 },
+  heartglasses: { size: 1, ay: 0.4 },
+  bowtie: { size: 0.42, ay: 0.3 },
+  sash: { size: 1.05, ay: 0.45 },
+  heartpin: { size: 0.24, dx: -0.2, ay: 0.5 },
+  wings: { size: 1, ay: 0.5, abs: true },
+  schoolbag: { size: 0.56, dx: 0.42, ay: 0.45, rot: 6 },
+  butterfly: { size: 1, ay: 0.5, abs: true },
+  wand: { size: 0.62, ay: 0.5, rot: 18 },
+  icecream: { size: 0.62, ay: 0.5 },
 };
 
 // ---------- 40 張寵物圖嘅錨點（逐張睇圖量度） ----------
@@ -219,13 +351,25 @@ const A = {
   },
 };
 export const GEAR_ANCHORS = A;
+export const GEAR_ART = ART;
 
 // 產生疊喺寵物圖上面嘅飾物（位置全部用 % ，任何大細都啱）
+// 身上（心口）同背後：冇特別量度嘅，就由頸嘅位置推算（頸以下半個頸闊係心口；背後中心略高）
+// 蛋同寶寶身形圓碌碌，頸好低：心口同背後另外定位
+// 翼係「左右兩邊」嘅造型（中間留空俾寵物個身），所以闊度跟成張圖計，唔跟頸闊
+const BACK_W = { egg: 96, baby: 98, junior: 72, adult: 66, evolved: 62 };
+function bodyAnchors(anc, stage) {
+  const [x, y, w, r] = anc.neck;
+  if (stage === 'egg') return { body: anc.body || [x, 46, 40, 0], back: anc.back || [x, 40, 34, 0] };
+  if (stage === 'baby') return { body: anc.body || [x, y + 8, 32, 0], back: anc.back || [x, 46, 36, 0] };
+  return { body: anc.body || [x, y + w * 0.5, w, r], back: anc.back || [x, y + w * 0.3, w, r] };
+}
 export function gearOverlay(keys, species, stage, slotOf) {
-  const anc = A[species]?.[stage]; if (!anc) return '';
+  const base = A[species]?.[stage]; if (!base) return '';
+  const anc = { ...base, ...bodyAnchors(base, stage) };
   return keys.map((k) => {
-    const slot = slotOf(k); const a = anc[slot]; const it = ITEM[k]; if (!a || !it || !ART[k]) return '';
-    const [x, y, w, r] = a; const size = w * it.size;
+    const slot = slotOf(k); const it = ITEM[k]; const a = anc[it?.at || slot]; if (!a || !it || !ART[k]) return '';
+    const [x, y, w, r] = a; const size = it.abs ? (BACK_W[stage] || 70) * it.size : w * it.size;
     const left = x + (it.dx || 0) * w; const top = y + (it.dy || 0) * w;
     const rot = r + (it.rot || 0);
     return `<span class="gear gear-${slot} gear-${k}" style="left:${left.toFixed(1)}%;top:${top.toFixed(1)}%;width:${size.toFixed(1)}%;transform:translate(-50%,-${Math.round(it.ay * 100)}%) rotate(${rot}deg)">${gearSVG(k)}</span>`;

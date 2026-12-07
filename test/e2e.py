@@ -597,6 +597,7 @@ try:
         st = api(page, 'GET', f"/students/{rich['id']}")['student']
         check('飾物店：買咗會扣可用分數，總分唔變', st['spent'] == rich['spent'] + 8 and st['score'] == rich['score'] and st['gear'] == '["flower"]')
         check('飾物店：寵物戴上像素飾物（唔用 emoji）', page.locator('.shop-pet .gear-flower svg rect').count() > 10 and '🌸' not in page.inner_text('.shop'))
+        check('飾物店：有身上同背後嘅飾物（翼、書包、彩帶…）', page.locator('.shop-item').count() >= 20 and all(page.locator(f'.shop-item:has([data-buy="{k}"]), [data-buy="{k}"]').count() for k in ['wings', 'butterfly', 'schoolbag', 'sash']), str(page.locator('.shop-item').count()))
         page.screenshot(path=f'{OUT}/shop.png'); page.keyboard.press('Escape')
         goto(page, BASE + f"#/c/{ids['6C']}/room"); page.wait_for_selector(f'.stu[data-id="{rich["id"]}"] .gear-flower')
         pos = page.evaluate(f"""(() => {{ const a = document.querySelector('.stu[data-id="{rich["id"]}"] .avatar'); const g = a.querySelector('.gear-flower'); const r = a.getBoundingClientRect(), q = g.getBoundingClientRect();
