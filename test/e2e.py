@@ -586,7 +586,7 @@ try:
         page.click('.celebrate .cele-card')
         # 寵物巡遊
         page.click('[data-act=parade]'); page.wait_for_selector('.parade .pr-pet'); page.wait_for_timeout(800)
-        pos1 = page.evaluate("[...document.querySelectorAll('.pr-pet')].map(e => e.style.left).join()"); page.wait_for_timeout(900)
+        pos1 = page.evaluate("[...document.querySelectorAll('.pr-pet')].map(e => e.style.left).join()"); page.wait_for_timeout(3400)  # 寵物會隨機停低最多 3 秒
         pos2 = page.evaluate("[...document.querySelectorAll('.pr-pet')].map(e => e.style.left).join()")
         check('寵物巡遊：全班寵物喺草地上行', page.locator('.pr-pet').count() == len([x for x in s6 if x['pet']]) and pos1 != pos2)
         page.screenshot(path=f'{OUT}/parade.png'); page.click('#pr-close')
@@ -602,6 +602,11 @@ try:
         z = page.evaluate(f"""(() => {{ const a = document.querySelector('.stu[data-id="{rich["id"]}"] .avatar'); return [getComputedStyle(a.querySelector('.bg-scene')).zIndex, getComputedStyle(a.querySelector('.pf')).zIndex]; }})()""")
         check('寵物小屋：課室學生卡都見到背景，而且喺寵物後面', z == ['0', '1'], str(z))
         page.screenshot(path=f'{OUT}/room-bg.png')
+        page.click('.qchip[data-q="d:1"]'); page.click(f'.stu[data-id="{rich["id"]}"]', position={'x': 20, 'y': 12})
+        page.wait_for_selector('.celebrate.scene-meadow .fx-layer .fx-butterfly'); page.wait_for_timeout(900)
+        check('寵物小屋：加分彈窗都顯示小屋背景，仲有該背景嘅專屬特效', page.locator('.celebrate .cele-card .avatar.has-bg[data-bg="meadow"]').count() == 1)
+        page.screenshot(path=f'{OUT}/celebrate-bg.png')
+        page.click('.celebrate .cele-card'); page.click('.qchip[data-q="menu"]')
         # 進化大場面
         egg = next((x for x in api(page, 'GET', f"/classes/{ids['6C']}/full")['students'] if x['pet'] and x['pet']['stage'] == 'egg' and not x['pet']['locked']), None)
         if egg:

@@ -2,6 +2,7 @@
 import { GET, POST, PUT, PATCH, DEL, uid, IS_DEMO } from './api.js';
 import { esc, $, $$, avatar, dexImage, xpBar, petStatus, toast, openDialog, confirmBox, celebrate, ICON, fmtDate, fmtTime, signed } from './ui.js';
 import { backdropSVG } from './backdrops.js';
+import { sceneFX, fxName } from './bg-fx.js';
 import { SPECIES, STAGES, STAGE_LABELS, speciesByKey, petLabel, progressInfo, hungerLevel, hungerMessage, schoolDaysBetween, normalizeThresholds, ACCESSORIES, accessoryByKey } from '../shared/pet-logic.js';
 import { readFileToStudents, textToStudents, ocrImage } from './importer.js';
 
@@ -229,7 +230,7 @@ async function givePoints(ids, { delta, tag, reason, quick = false }) {
   catch (e) { if (e.status === 0) res = await POST('/points', body); else throw e; } // 斷線重送：同一操作編號，不會重複加分
   for (const r of res.results) {
     const s = students().find(x => x.id === r.student_id);
-    if (s) { s.score = r.score; s.pet = r.pet; }
+    if (s) { s.score = r.score; s.pet = r.pet; r.gear = s.gear; } // 小屋背景跟住學生，彈窗都要顯示
   }
   const label = res.label;
   const d = res.results[0]?.delta ?? 0;
@@ -1775,9 +1776,9 @@ async function openShop(s, after) {
   const draw = (flash) => {
     const stu = data.student; const avail = stu.score - stu.spent; const owned = new Map(data.owned.map(o => [o.item_key, o]));
     $('#shop', d).innerHTML = `<div class="shop-top"><div class="shop-pet${flash ? ' sparkle' : ''}">${avatar(stu, 150)}</div>
-        <div><b class="shop-name">${esc(stu.name)}</b><div class="shop-pts">可用分數 <b class="num">${avail}</b> 分</div><div class="muted small">用分數幫寵物買一個新家！一次用一幅背景，買咗嘅可以隨時轉。總分同寵物 XP 唔變，換新蛋都會保留。</div></div></div>
+        <div><b class="shop-name">${esc(stu.name)}</b><div class="shop-pts">可用分數 <b class="num">${avail}</b> 分</div><div class="muted small">用分數幫寵物買一個新家！每幅背景都有專屬加分特效。一次用一幅，買咗嘅可以隨時轉。總分同寵物 XP 唔變，換新蛋都會保留。</div></div></div>
       <div class="shop-grid bg-grid">${ACCESSORIES.map(a => { const o = owned.get(a.key);
-        return `<div class="shop-item${o?.equipped ? ' on' : ''}"><span class="bg-thumb">${backdropSVG(a.key)}</span><b>${esc(a.name)}</b><span class="muted small">${o ? (o.equipped ? '用緊' : '已擁有') : `${a.cost} 分`}</span>
+        return `<div class="shop-item${o?.equipped ? ' on' : ''}"><span class="bg-thumb">${backdropSVG(a.key)}</span><b>${esc(a.name)}</b><span class="fx-tag">✨ 加分特效：${fxName(a.key)}</span><span class="muted small">${o ? (o.equipped ? '用緊' : '已擁有') : `${a.cost} 分`}</span>
           ${o ? `<button class="btn sm ${o.equipped ? '' : 'primary'}" data-wear="${a.key}" data-on="${o.equipped ? 0 : 1}">${o.equipped ? '收起' : '用呢幅'}</button><button class="link-btn small" data-refund="${a.key}">退回</button>`
             : `<button class="btn sm primary" data-buy="${a.key}"${avail < a.cost ? ' disabled' : ''}>${avail < a.cost ? `差 ${a.cost - avail} 分` : '買'}</button>`}</div>`; }).join('')}</div>`;
   };
@@ -1786,8 +1787,8 @@ async function openShop(s, after) {
     const b = e.target.closest('[data-buy],[data-wear],[data-refund]'); if (!b) return;
     b.disabled = true;
     try {
-      if (b.dataset.buy) { data = await POST(`/students/${s.id}/accessories`, { item_key: b.dataset.buy }); sfx('yay'); toast(`已買「${accessoryByKey[b.dataset.buy].name}」！`); }
-      if (b.dataset.wear) data = await PATCH(`/students/${s.id}/accessories/${b.dataset.wear}`, { equipped: b.dataset.on === '1' });
+      if (b.dataset.buy) { data = await POST(`/students/${s.id}/accessories`, { item_key: b.dataset.buy }); sfx('yay'); toast(`已買「${accessoryByKey[b.dataset.buy].name}」！`); sceneFX(b.dataset.buy, d); }
+      if (b.dataset.wear) { data = await PATCH(`/students/${s.id}/accessories/${b.dataset.wear}`, { equipped: b.dataset.on === '1' }); if (b.dataset.on === '1') sceneFX(b.dataset.wear, d); }
       if (b.dataset.refund) {
         if (!(await confirmBox(`退回「${accessoryByKey[b.dataset.refund].name}」？分數會退返俾 ${s.name}。`, { ok: '退回' }))) { b.disabled = false; return; }
         data = await DEL(`/students/${s.id}/accessories/${b.dataset.refund}`);

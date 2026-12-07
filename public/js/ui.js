@@ -1,6 +1,7 @@
 // 介面共用工具：轉義、提示、確認、寵物頭像、加分祝賀。
 import { petImageUrl, petLabel, progressInfo, STAGE_LABELS, speciesByKey, accessoryByKey } from '../shared/pet-logic.js';
 import { backdropSVG } from './backdrops.js';
+import { sceneFX } from './bg-fx.js';
 
 export const ASSET_BASE = globalThis.TM_ASSET_BASE || '';
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -95,7 +96,7 @@ export function celebrate(results, { label, thresholds, quick = false, fed = new
   const el = document.createElement('div'); el.className = 'celebrate'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '加分');
   let inner;
   if (pos.length === 1) {
-    const r = pos[0]; const st = { id: r.student_id, name: r.name, pet: r.pet };
+    const r = pos[0]; const st = { id: r.student_id, name: r.name, pet: r.pet, gear: r.gear };
     const before = r.pet ? { ...r.pet, xp: r.pet.xp - r.xp_gained, stage: r.stage_before || r.pet.stage } : null;
     const pb = before ? progressInfo(before, thresholds).pct : 0;
     const pa = r.pet ? progressInfo(r.pet, thresholds) : null;
@@ -118,7 +119,7 @@ export function celebrate(results, { label, thresholds, quick = false, fed = new
     inner = `<div class="cele-card" style="width:min(640px,100%)">
       <div class="delta num">+${pos[0].delta}</div><div class="what">${esc(label || '')} · ${pos.length} 位同學</div>
       <div class="cele-multi">${pos.map((r, i) => `<div class="m" style="animation-delay:${Math.min(i, 20) * 40}ms" data-cele-student="${r.student_id}">
-        ${avatar({ id: r.student_id, name: r.name, pet: r.pet })}<b>${esc(r.name)}</b>${r.pet?.locked ? '<span class="lv lock">冰封中 🔒</span>' : fed.has(r.student_id) ? '<span class="lv fed">食飽喇 😋</span>' : ''}${remind.get(r.student_id) ? '<span class="lv hw">記得交功課📕</span>' : ''}${r.leveled_up ? `<span class="lv">${esc(stageWord(r.stage_before, r.stage_after))}</span>` : ''}</div>`).join('')}</div>
+        ${avatar({ id: r.student_id, name: r.name, pet: r.pet, gear: r.gear })}<b>${esc(r.name)}</b>${r.pet?.locked ? '<span class="lv lock">冰封中 🔒</span>' : fed.has(r.student_id) ? '<span class="lv fed">食飽喇 😋</span>' : ''}${remind.get(r.student_id) ? '<span class="lv hw">記得交功課📕</span>' : ''}${r.leveled_up ? `<span class="lv">${esc(stageWord(r.stage_before, r.stage_after))}</span>` : ''}</div>`).join('')}</div>
     </div>`;
   }
   el.innerHTML = inner;
@@ -135,7 +136,10 @@ export function celebrate(results, { label, thresholds, quick = false, fed = new
   card.addEventListener('click', close); // 背景不阻擋，老師可即時撳下一位學生
   const evolving = pos.length === 1 && pos[0].leveled_up;
   if (evolving) el.classList.add('evolve');
-  setTimeout(close, evolving ? 4800 : quick ? (pos.length === 1 ? 1900 : 2600) : (pos.length === 1 ? 2600 : 3200));
+  // 有小屋背景：成個畫面染上場景色調，再飄出該背景嘅專屬特效（喺卡後面，唔會遮住分數）
+  const bg = pos.length === 1 && !pos[0].pet?.locked ? backdropKey(pos[0].gear) : '';
+  if (bg) { el.classList.add('has-scene', `scene-${bg}`); const fx = sceneFX(bg, el); if (fx) el.prepend(fx); }
+  setTimeout(close, evolving ? 4800 : quick ? (pos.length === 1 ? (bg ? 2700 : 1900) : 2600) : (pos.length === 1 ? (bg ? 3200 : 2600) : 3200));
 }
 
 // 扣分：簡短的確認畫面（不灑彩紙），寵物照常顯示，不會退化
@@ -149,7 +153,7 @@ function showDeduction(results, { label, quick }) {
         <div class="who">${esc(results[0].name)}</div><div class="delta num">${d}</div><div class="what">${esc(label || '')}</div>
         <div class="muted small" style="margin-top:6px">現有 ${results[0].score} 分 · 寵物不會因扣分退化</div></div>`
     : `<div class="cele-card minus" style="width:min(560px,100%)"><div class="delta num">${d}</div><div class="what">${esc(label || '')} · ${results.length} 位同學</div>
-        <div class="cele-multi">${results.map(r => `<div class="m" data-cele-student="${r.student_id}">${avatar({ id: r.student_id, name: r.name, pet: r.pet })}<b>${esc(r.name)}</b></div>`).join('')}</div></div>`;
+        <div class="cele-multi">${results.map(r => `<div class="m" data-cele-student="${r.student_id}">${avatar({ id: r.student_id, name: r.name, pet: r.pet, gear: r.gear })}<b>${esc(r.name)}</b></div>`).join('')}</div></div>`;
   document.body.appendChild(el);
   const card = el.querySelector('.cele-card'); const close = () => el.remove();
   card.addEventListener('click', close);
