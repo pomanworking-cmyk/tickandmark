@@ -591,7 +591,7 @@ try:
         check('寵物巡遊：全班寵物喺草地上行', page.locator('.pr-pet').count() == len([x for x in s6 if x['pet']]) and pos1 != pos2)
         page.screenshot(path=f'{OUT}/parade.png'); page.click('#pr-close')
         # 飾物店
-        rich = max(s6, key=lambda x: x['score'] - x['spent'])
+        rich = max(api(page, 'GET', f"/classes/{ids['6C']}/full")['students'], key=lambda x: x['score'] - x['spent'])  # 重新讀取（每日一題可能加咗分）
         goto(page, BASE + f"#/s/{rich['id']}"); page.wait_for_selector('[data-act=shop]'); page.click('[data-act=shop]'); page.wait_for_selector('.shop-item')
         page.click('[data-buy="flower"]'); page.wait_for_selector('text=已買「小花」')
         st = api(page, 'GET', f"/students/{rich['id']}")['student']
