@@ -1015,14 +1015,14 @@ body:has(.selbar) .toasts { bottom: calc(96px + env(safe-area-inset-bottom, 0px)
 }
 
 /* ---------- 寵物飾物（像素畫，按每隻寵物量度嘅位置疊上去） ---------- */
-.avatar .gear { position: absolute; display: block; pointer-events: none; z-index: 2; line-height: 0; filter: drop-shadow(0 1px 0 rgba(58, 42, 63, .25)); }
-.avatar .gear svg { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.avatar .gear { position: absolute; display: block; pointer-events: none; z-index: 2; line-height: 0; filter: drop-shadow(0 1.5px 2px rgba(90, 55, 30, .28)); }
+.avatar .gear svg { display: block; width: 100%; height: auto; overflow: visible; }
 .avatar.locked .gear { filter: grayscale(1); opacity: .7; }
 .gear-side svg { animation: gear-float 2.8s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes gear-float { 50% { transform: translateY(-8%) rotate(4deg); } }
 @media (prefers-reduced-motion: reduce) { .gear-side svg { animation: none; } }
 .shop-icon { display: grid; place-items: center; width: 64px; height: 52px; }
-.shop-icon svg { max-width: 100%; max-height: 100%; width: auto; height: 100%; image-rendering: pixelated; }
+.shop-icon svg { max-width: 100%; max-height: 100%; width: auto; height: 100%; }
 
 /* 背後嘅飾物（翼、披風）放喺寵物後面，只露出邊位 */
 .avatar .pf > img { position: relative; z-index: 1; }

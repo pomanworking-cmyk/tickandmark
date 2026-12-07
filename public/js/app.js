@@ -1778,7 +1778,7 @@ async function openShop(s, after) {
     $('#shop', d).innerHTML = `<div class="shop-top"><div class="shop-pet${flash ? ' sparkle' : ''}">${avatar(stu, 150)}</div>
         <div><b class="shop-name">${esc(stu.name)}</b><div class="shop-pts">可用分數 <b class="num">${avail}</b> 分</div><div class="muted small">買飾物會用可用分數，總分同寵物 XP 唔變。換新蛋都會保留飾物。</div></div></div>
       <div class="shop-grid">${ACCESSORIES.map(a => { const o = owned.get(a.key);
-        return `<div class="shop-item${o?.equipped ? ' on' : ''}"><span class="shop-icon">${gearSVG(a.key)}</span><b>${esc(a.name)}</b><span class="muted small">${SLOT[a.slot]}・${a.cost} 分</span>
+        return `<div class="shop-item${o?.equipped ? ' on' : ''}"><span class="shop-icon">${gearSVG(a.key, true)}</span><b>${esc(a.name)}</b><span class="muted small">${SLOT[a.slot]}・${a.cost} 分</span>
           ${o ? `<button class="btn sm ${o.equipped ? '' : 'primary'}" data-wear="${a.key}" data-on="${o.equipped ? 0 : 1}">${o.equipped ? '除低' : '戴上'}</button><button class="link-btn small" data-refund="${a.key}">退回</button>`
             : `<button class="btn sm primary" data-buy="${a.key}"${avail < a.cost ? ' disabled' : ''}>${avail < a.cost ? `差 ${a.cost - avail} 分` : '買'}</button>`}</div>`; }).join('')}</div>`;
   };
