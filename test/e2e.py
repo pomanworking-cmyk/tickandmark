@@ -607,6 +607,14 @@ try:
         check('寵物小屋：撳背景就可以試睇（唔使買），碌落去頂部返回 bar 都仲喺度', bar[0] <= 2 and bar[1] == 'sticky' and page.locator('text=試睇緊「花燈池塘」').count() == 1
               and api(page, 'GET', f"/students/{rich['id']}")['student']['spent'] == spent0 and page.locator('.shop-back').is_visible(), str(bar))
         page.screenshot(path=f'{OUT}/shop-preview.png')
+        # 🔍 放大睇：大畫面、可以左右轉
+        page.click('.shop-item[data-preview="lava"] .zoom-btn'); page.wait_for_selector('.zoom-stage .avatar[data-bg="lava"]')
+        big = page.evaluate("document.querySelector('.zoom-stage .avatar').getBoundingClientRect().width")
+        page.wait_for_timeout(700); page.screenshot(path=f'{OUT}/zoom.png')
+        page.click('.zoom-nav[data-step="1"]'); page.wait_for_selector('.zoom-stage .avatar[data-bg="robo_lab"]')
+        page.keyboard.press('ArrowLeft'); page.wait_for_selector('.zoom-stage .avatar[data-bg="lava"]')
+        check('寵物小屋：🔍 放大睇，大圖顯示寵物喺背景入面，可以左右轉換', big >= 400 and page.locator('.zoom-info h2').inner_text() == '熔岩星球' and page.locator('text=3 ／ 26').count() == 1, str(big))
+        page.click('.zoom-dialog [data-close]'); page.wait_for_selector('dialog.zoom-dialog', state='detached')
         page.click('[data-unpreview]'); page.wait_for_selector('.shop-bar .avatar[data-bg="meadow"]')
         page.evaluate("document.querySelector('dialog .sheet').scrollTop = 0")
         top = page.evaluate("(() => { const s = document.querySelector('dialog .sheet'); return [s.scrollTop, Math.round(document.querySelector('.shop-bar').getBoundingClientRect().top)]; })()")

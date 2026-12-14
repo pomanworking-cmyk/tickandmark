@@ -1786,7 +1786,7 @@ async function openShop(s, after) {
     const scroll = d.querySelector('.sheet').scrollTop;
     $('#shop', d).innerHTML = `<header class="shop-bar">
         <button class="btn shop-back" data-close aria-label="返回">← 返回</button>
-        <div class="shop-pet${flash ? ' sparkle' : ''}">${avatar({ ...stu, gear: JSON.stringify(show ? [show] : []) })}</div>
+        <button class="shop-pet${flash ? ' sparkle' : ''}" data-zoom="${show || ''}" aria-label="放大睇">${avatar({ ...stu, gear: JSON.stringify(show ? [show] : []) })}<span class="zoom-hint" aria-hidden="true">🔍</span></button>
         <div class="shop-info"><div><b class="shop-name">${esc(stu.name)}</b> <span class="shop-pts">可用 <b class="num">${avail}</b> 分</span></div>
           <div class="shop-status">${pv ? `<span>👀 試睇緊「${esc(pv.name)}」</span>${act}<button class="link-btn small" data-unpreview>還原</button>`
             : cur ? `<span>🏠 用緊「${esc(accessoryByKey[cur].name)}」</span>` : '<span>撳下面任何一幅背景就可以試睇 👇</span>'}</div></div>
@@ -1794,7 +1794,7 @@ async function openShop(s, after) {
       <div class="shop-tip-row"><p class="muted small shop-tip">撳一下背景就可以試睇，唔買都得。買咗嘅可以隨時轉，總分同寵物 XP 唔會變，換新蛋都會保留。</p><button class="btn sm" data-prices>⚙️ 本班價錢</button></div>
       ${SERIES.map(([series, title]) => `<h3 class="bg-series">${title}</h3><div class="shop-grid bg-grid">${ACCESSORIES.filter(a => (a.series || '') === series).map(a => { const o = owned.get(a.key);
         return `<div class="shop-item${o?.equipped ? ' on' : ''}${show === a.key ? ' previewing' : ''}" data-preview="${a.key}" role="button" tabindex="0" aria-label="試睇${esc(a.name)}">
-          <span class="bg-thumb">${backdropSVG(a.key)}</span><b>${esc(a.name)}</b>
+          <span class="bg-thumb">${backdropSVG(a.key)}<button class="zoom-btn" data-zoom="${a.key}" aria-label="放大睇${esc(a.name)}" title="放大睇">🔍</button></span><b>${esc(a.name)}</b>
           ${a.fit ? `<span class="fit-tag">🐾 ${esc(speciesByKey[a.fit].name)}嘅家</span>` : ''}<span class="fx-tag">✨ ${fxName(a.key)}</span>
           <span class="muted small">${o ? (o.equipped ? '用緊' : '已擁有') : `${price(a.key)} 分${price(a.key) !== a.cost ? ' <s>' + a.cost + '</s>' : ''}`}</span>
           ${o ? `<div class="shop-btns"><button class="btn sm ${o.equipped ? '' : 'primary'}" data-wear="${a.key}" data-on="${o.equipped ? 0 : 1}">${o.equipped ? '收起' : '用呢幅'}</button><button class="link-btn small" data-refund="${a.key}">退回</button></div>`
@@ -1810,19 +1810,59 @@ async function openShop(s, after) {
       const cls = state.cls?.class?.id === data.student.class_id ? state.cls.class : { id: data.student.class_id, name: '' };
       return bgPriceDialog(cls, async () => { try { data = await GET(`/students/${s.id}/accessories`); draw(); } catch (err) { fail(err); } });
     }
+    const z = e.target.closest('[data-zoom]'); if (z) return zoom(z.dataset.zoom || ORDER[0]);
     const b = e.target.closest('[data-buy],[data-wear],[data-refund]');
     if (!b) { const c = e.target.closest('[data-preview]'); if (c) peek(c.dataset.preview); return; }
     b.disabled = true;
-    try {
-      if (b.dataset.buy) { data = await POST(`/students/${s.id}/accessories`, { item_key: b.dataset.buy }); sfx('yay'); toast(`已買「${accessoryByKey[b.dataset.buy].name}」！`); sceneFX(b.dataset.buy, d); }
-      if (b.dataset.wear) { data = await PATCH(`/students/${s.id}/accessories/${b.dataset.wear}`, { equipped: b.dataset.on === '1' }); if (b.dataset.on === '1') sceneFX(b.dataset.wear, d); }
-      if (b.dataset.refund) {
-        if (!(await confirmBox(`退回「${accessoryByKey[b.dataset.refund].name}」？分數會退返俾 ${s.name}。`, { ok: '退回' }))) { b.disabled = false; return; }
-        data = await DEL(`/students/${s.id}/accessories/${b.dataset.refund}`);
-      }
-      preview = null; sync(data.student); draw(!!b.dataset.buy); if ($('#room-grid')) drawRoomGrid();
-    } catch (err) { b.disabled = false; fail(err); }
+    if (!(await act(b.dataset, d))) b.disabled = false;
   });
+  // 買／用／收起／退回（寵物小屋同放大畫面共用）；成功回傳 true
+  async function act(ds, fxHost) {
+    try {
+      if (ds.buy) { data = await POST(`/students/${s.id}/accessories`, { item_key: ds.buy }); sfx('yay'); toast(`已買「${accessoryByKey[ds.buy].name}」！`); sceneFX(ds.buy, fxHost); }
+      if (ds.wear) { data = await PATCH(`/students/${s.id}/accessories/${ds.wear}`, { equipped: ds.on === '1' }); if (ds.on === '1') sceneFX(ds.wear, fxHost); }
+      if (ds.refund) {
+        if (!(await confirmBox(`退回「${accessoryByKey[ds.refund].name}」？分數會退返俾 ${s.name}。`, { ok: '退回' }))) return false;
+        data = await DEL(`/students/${s.id}/accessories/${ds.refund}`);
+      }
+      preview = null; sync(data.student); draw(!!ds.buy); if ($('#room-grid')) drawRoomGrid();
+      return true;
+    } catch (err) { fail(err); return false; }
+  }
+  // 🔍 放大睇：大畫面睇寵物企喺背景入面，可以左右轉換、直接買
+  const ORDER = SERIES.flatMap(([series]) => ACCESSORIES.filter(a => (a.series || '') === series).map(a => a.key));
+  function zoom(start) {
+    let i = Math.max(0, ORDER.indexOf(start));
+    const z = openDialog(`<div class="zoom-view" id="zoomv" tabindex="-1"></div>`, { full: true }); z.classList.add('zoom-dialog');
+    const paint = (fx) => {
+      const key = ORDER[i]; const a = accessoryByKey[key]; const stu = data.student; const avail = stu.score - stu.spent;
+      const o = data.owned.find(x => x.item_key === key); const cost = data.prices?.[key] ?? a.cost;
+      const btn = o ? (o.equipped ? '<span class="chip good">🏠 用緊</span>' : `<button class="btn primary" data-wear="${key}" data-on="1">用呢幅</button>`)
+        : avail >= cost ? `<button class="btn primary" data-buy="${key}">買（${cost} 分）</button>` : `<button class="btn" disabled>仲差 ${cost - avail} 分（${cost} 分）</button>`;
+      $('#zoomv', z).innerHTML = `<div class="zoom-top"><button class="btn shop-back" data-close>← 返回</button><span class="muted">${i + 1} ／ ${ORDER.length}</span><span class="shop-pts">可用 <b class="num">${avail}</b> 分</span></div>
+        <div class="zoom-main"><button class="zoom-nav" data-step="-1" aria-label="上一幅">‹</button>
+          <div class="zoom-stage">${avatar({ ...stu, gear: JSON.stringify([key]) })}</div>
+          <button class="zoom-nav" data-step="1" aria-label="下一幅">›</button></div>
+        <div class="zoom-info"><h2>${esc(a.name)}</h2>
+          <div class="zoom-tags">${a.fit ? `<span class="fit-tag">🐾 ${esc(speciesByKey[a.fit].name)}嘅家</span>` : ''}<span class="fx-tag">✨ 加分特效：${fxName(key)}</span></div>
+          <div class="zoom-act">${btn}<button class="btn" data-replay>✨ 再睇特效</button></div>
+          <p class="muted small">撳 ‹ › 或者用手指左右掃，可以睇其他背景。</p></div>`;
+      if (fx) sceneFX(key, z);
+      if (!$('#zoomv', z).contains(document.activeElement)) $('#zoomv', z).focus({ preventScroll: true }); // 重畫後保持焦點，←→ 鍵先用得
+    };
+    const go = (step) => { i = (i + step + ORDER.length) % ORDER.length; paint(true); };
+    paint(true);
+    z.addEventListener('click', async (e) => {
+      const st = e.target.closest('[data-step]'); if (st) return go(Number(st.dataset.step));
+      if (e.target.closest('[data-replay]')) return sceneFX(ORDER[i], z);
+      const b = e.target.closest('[data-buy],[data-wear]'); if (!b) return;
+      b.disabled = true; if (await act(b.dataset, z)) paint(false); else b.disabled = false;
+    });
+    z.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); });
+    let x0 = null;
+    z.addEventListener('pointerdown', (e) => { if (e.target.closest('.zoom-stage')) x0 = e.clientX; });
+    z.addEventListener('pointerup', (e) => { if (x0 !== null && Math.abs(e.clientX - x0) > 50) go(e.clientX < x0 ? 1 : -1); x0 = null; });
+  }
   d.addEventListener('close', () => after?.());
 }
 
@@ -1832,7 +1872,7 @@ function collectionPanel(s, coll) {
   return `<section class="panel coll-panel"><h2>🏆 ${esc(s.name)} 嘅寵物庫 <span class="muted small">${coll.length} 隻 · 已收集 ${have.size}／${SPECIES.length} 個品種</span></h2>
     <div class="coll-dex" aria-label="品種收集進度">${SPECIES.map(sp => `<div class="cd ${have.has(sp.key) ? 'got' : 'miss'}" title="${esc(sp.name)}${have.has(sp.key) ? '（已收集）' : '（未收集）'}">${dexImage(sp.key, have.has(sp.key) ? 'evolved' : 'egg')}<span>${have.has(sp.key) ? esc(sp.name) : '？'}</span></div>`).join('')}</div>
     ${coll.length ? `<div class="coll-shelf">${coll.map(c => `<div class="coll-item">${dexImage(c.species_key, 'evolved')}<b>${esc(c.nickname || speciesByKey[c.species_key].name)}</b><span class="muted small">${fmtDate(c.completed_at)} 完成 · ${c.xp} XP</span></div>`).join('')}</div>`
-      : '<p class="muted small" style="margin:8px 0 0">培育到「進化」嘅寵物會放入呢度，然後可以揀下一隻蛋，慢慢集齊 ${SPECIES.length} 個品種！</p>'}
+      : `<p class="muted small" style="margin:8px 0 0">培育到「進化」嘅寵物會放入呢度，然後可以揀下一隻蛋，慢慢集齊 ${SPECIES.length} 個品種！</p>`}
   </section>`;
 }
 async function nextEggFlow(s, after, coll) {
