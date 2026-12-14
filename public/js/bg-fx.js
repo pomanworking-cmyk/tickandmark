@@ -13,6 +13,15 @@ const FX = {
   night: { name: '流星閃爍', parts: [['star', 22], ['shoot', 3]] },
   space: { name: '星際流星', parts: [['star', 18], ['shoot', 4], ['planet', 3]] },
   castle: { name: '魔法光點', parts: [['magic', 26], ['star', 8]] },
+  dome_sea: { name: '水母泡泡', parts: [['bubble', 24], ['glint', 6]] },
+  biodome: { name: '露珠螢光', parts: [['firefly', 16], ['leaf-g', 12]] },
+  lava: { name: '火花飛升', parts: [['ember', 34]] },
+  robo_lab: { name: '齒輪閃光', parts: [['gear', 10], ['glint', 14]] },
+  star_port: { name: '飛船流星', parts: [['shoot', 4], ['star', 18]] },
+  aurora: { name: '極光雪晶', parts: [['snow', 26], ['star', 10]] },
+  moon_base: { name: '月光星塵', parts: [['star', 20], ['petal-w', 10], ['planet', 2]] },
+  neon_city: { name: '霓虹細雨', parts: [['rain', 34], ['magic', 10]] },
+  sky_city: { name: '雲端花瓣', parts: [['petal', 22], ['glint', 10]] },
 };
 export const fxName = (key) => FX[key]?.name || '';
 

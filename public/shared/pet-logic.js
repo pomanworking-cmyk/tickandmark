@@ -166,6 +166,17 @@ export function lockInfo(pet, rows, days = DEFAULT_LOCK_DAYS, now = new Date()) 
 // ---------- 寵物小屋背景（用可用分數購買；一次用一幅，屬於學生，換新蛋都保留） ----------
 // 沿用「飾物」嘅資料表同 API（slot 一律係 bg）。舊飾物已停用，啟動時會自動退分（見 server/db-common.js）。
 export const ACCESSORIES = [
+  // ✨ 科幻系列（老師自己 gen 嘅背景圖，放喺 public/assets/backdrops/）
+  { key: 'dome_sea', name: '海底圓頂城', icon: '🫧', slot: 'bg', cost: 30, series: 'scifi', img: true },
+  { key: 'biodome', name: '生態溫室', icon: '🌿', slot: 'bg', cost: 30, series: 'scifi', img: true },
+  { key: 'lava', name: '熔岩星球', icon: '🌋', slot: 'bg', cost: 35, series: 'scifi', img: true },
+  { key: 'robo_lab', name: '機械人工作室', icon: '⚙️', slot: 'bg', cost: 35, series: 'scifi', img: true },
+  { key: 'star_port', name: '星際港口', icon: '🛸', slot: 'bg', cost: 35, series: 'scifi', img: true },
+  { key: 'aurora', name: '極光水晶星球', icon: '💎', slot: 'bg', cost: 40, series: 'scifi', img: true },
+  { key: 'moon_base', name: '月球基地', icon: '🌍', slot: 'bg', cost: 40, series: 'scifi', img: true },
+  { key: 'neon_city', name: '霓虹夜城', icon: '🌃', slot: 'bg', cost: 40, series: 'scifi', img: true },
+  { key: 'sky_city', name: '天空之城', icon: '🏰', slot: 'bg', cost: 45, series: 'scifi', img: true },
+  // 🎨 經典系列（程式畫嘅向量背景，喺 public/js/backdrops.js）
   { key: 'meadow', name: '草地小屋', icon: '🏡', slot: 'bg', cost: 10 },
   { key: 'sakura', name: '櫻花樹下', icon: '🌸', slot: 'bg', cost: 15 },
   { key: 'beach', name: '金色沙灘', icon: '🏖️', slot: 'bg', cost: 15 },

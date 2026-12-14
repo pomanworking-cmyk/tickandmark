@@ -80,9 +80,15 @@ const SCENES = {
     + `<path d="M0 70 Q50 62 100 72 V100 H0Z" fill="#eadfff"/>` + cloud(84, 72, 1.2) + cloud(8, 78, 1.1),
 };
 
+// 科幻系列：用圖片（public/assets/backdrops/<key>.webp）
+const IMAGES = new Set(['dome_sea', 'biodome', 'lava', 'robo_lab', 'star_port', 'aurora', 'moon_base', 'neon_city', 'sky_city']);
+const BASE = globalThis.TM_ASSET_BASE || '';
+
 let uid = 0;
-export const hasBackdrop = (key) => !!SCENES[key];
+export const hasBackdrop = (key) => !!SCENES[key] || IMAGES.has(key);
+// 回傳背景嘅 HTML（向量背景係 <svg>，科幻系列係一個鋪滿圖片嘅 <span>）
 export function backdropSVG(key) {
+  if (IMAGES.has(key)) return `<span class="bg-img" style="background-image:url('${BASE}assets/backdrops/${key}.webp')"></span>`;
   const f = SCENES[key]; if (!f) return '';
   const p = `b${(++uid).toString(36)}_`;
   return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${f().replace(/@@/g, p)}</svg>`;

@@ -1777,10 +1777,10 @@ async function openShop(s, after) {
     const stu = data.student; const avail = stu.score - stu.spent; const owned = new Map(data.owned.map(o => [o.item_key, o]));
     $('#shop', d).innerHTML = `<div class="shop-top"><div class="shop-pet${flash ? ' sparkle' : ''}">${avatar(stu, 150)}</div>
         <div><b class="shop-name">${esc(stu.name)}</b><div class="shop-pts">可用分數 <b class="num">${avail}</b> 分</div><div class="muted small">用分數幫寵物買一個新家！每幅背景都有專屬加分特效。一次用一幅，買咗嘅可以隨時轉。總分同寵物 XP 唔變，換新蛋都會保留。</div></div></div>
-      <div class="shop-grid bg-grid">${ACCESSORIES.map(a => { const o = owned.get(a.key);
+      ${[['scifi', '✨ 科幻系列'], ['', '🎨 經典系列']].map(([series, title]) => `<h3 class="bg-series">${title}</h3><div class="shop-grid bg-grid">${ACCESSORIES.filter(a => (a.series || '') === series).map(a => { const o = owned.get(a.key);
         return `<div class="shop-item${o?.equipped ? ' on' : ''}"><span class="bg-thumb">${backdropSVG(a.key)}</span><b>${esc(a.name)}</b><span class="fx-tag">✨ 加分特效：${fxName(a.key)}</span><span class="muted small">${o ? (o.equipped ? '用緊' : '已擁有') : `${a.cost} 分`}</span>
           ${o ? `<button class="btn sm ${o.equipped ? '' : 'primary'}" data-wear="${a.key}" data-on="${o.equipped ? 0 : 1}">${o.equipped ? '收起' : '用呢幅'}</button><button class="link-btn small" data-refund="${a.key}">退回</button>`
-            : `<button class="btn sm primary" data-buy="${a.key}"${avail < a.cost ? ' disabled' : ''}>${avail < a.cost ? `差 ${a.cost - avail} 分` : '買'}</button>`}</div>`; }).join('')}</div>`;
+            : `<button class="btn sm primary" data-buy="${a.key}"${avail < a.cost ? ' disabled' : ''}>${avail < a.cost ? `差 ${a.cost - avail} 分` : '買'}</button>`}</div>`; }).join('')}</div>`).join('')}`;
   };
   draw();
   d.addEventListener('click', async (e) => {

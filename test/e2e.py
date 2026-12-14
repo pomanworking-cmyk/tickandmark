@@ -596,7 +596,9 @@ try:
         page.click('[data-buy="meadow"]'); page.wait_for_selector('text=已買「草地小屋」')
         st = api(page, 'GET', f"/students/{rich['id']}")['student']
         check('寵物小屋：買背景會扣可用分數，總分唔變', st['spent'] == rich['spent'] + 10 and st['score'] == rich['score'] and st['gear'] == '["meadow"]')
-        check('寵物小屋：12 幅背景，寵物後面出現所揀嘅場景', page.locator('.shop-item').count() == 12 and page.locator('.shop-pet .avatar.has-bg[data-bg="meadow"] .bg-scene svg').count() == 1)
+        check('寵物小屋：21 幅背景（9 幅科幻＋12 幅經典），寵物後面出現所揀嘅場景', page.locator('.shop-item').count() == 21 and page.locator('.bg-series').count() == 2 and page.locator('.shop-pet .avatar.has-bg[data-bg="meadow"] .bg-scene svg').count() == 1)
+        loaded = page.evaluate("""() => new Promise(res => { const el = document.querySelector('.bg-thumb .bg-img'); const u = getComputedStyle(el).backgroundImage.slice(5, -2); const im = new Image(); im.onload = () => res(im.naturalWidth); im.onerror = () => res(0); im.src = u; })""")
+        check('寵物小屋：科幻系列背景圖載入到', loaded == 560, str(loaded))
         page.screenshot(path=f'{OUT}/shop.png'); page.keyboard.press('Escape')
         goto(page, BASE + f"#/c/{ids['6C']}/room"); page.wait_for_selector(f'.stu[data-id="{rich["id"]}"] .bg-scene')
         z = page.evaluate(f"""(() => {{ const a = document.querySelector('.stu[data-id="{rich["id"]}"] .avatar'); return [getComputedStyle(a.querySelector('.bg-scene')).zIndex, getComputedStyle(a.querySelector('.pf')).zIndex]; }})()""")
