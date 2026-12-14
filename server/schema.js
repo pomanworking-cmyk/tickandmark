@@ -101,8 +101,7 @@ CREATE TABLE IF NOT EXISTS student_pets (
   id                INTEGER PRIMARY KEY,
   teacher_id        INTEGER NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
   student_record_id INTEGER NOT NULL UNIQUE REFERENCES students(id) ON DELETE CASCADE,
-  species_key       TEXT NOT NULL CHECK (species_key IN
-                      ('fire_fox','metal_cat','wood_deer','water_otter','earth_bear','metal_bird','wood_rabbit','water_koi')),
+  species_key       TEXT NOT NULL,                -- 品種由程式檢查（SPECIES_KEYS），方便日後加新品種
   stage             TEXT NOT NULL DEFAULT 'egg' CHECK (stage IN ('egg','baby','junior','adult','evolved')),
   xp                INTEGER NOT NULL DEFAULT 0 CHECK (xp >= 0),
   baseline_event_id INTEGER NOT NULL DEFAULT 0,  -- 派蛋時最大的 score_events.id；只計之後的加分
@@ -119,8 +118,7 @@ CREATE TABLE IF NOT EXISTS pet_collection (
   id                INTEGER PRIMARY KEY,
   teacher_id        INTEGER NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
   student_record_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
-  species_key       TEXT NOT NULL CHECK (species_key IN
-                      ('fire_fox','metal_cat','wood_deer','water_otter','earth_bear','metal_bird','wood_rabbit','water_koi')),
+  species_key       TEXT NOT NULL,                -- 品種由程式檢查（SPECIES_KEYS），方便日後加新品種
   nickname          TEXT,
   xp                INTEGER NOT NULL DEFAULT 0,
   assigned_at       TEXT,

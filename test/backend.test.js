@@ -315,7 +315,7 @@ test('預覽示範後端與伺服器結果完全一致', async () => {
   assert.deepEqual(strip(log), strip(globalThis.__serverLog));
 });
 
-test('八款 × 五階段圖片全部存在、互不相同', () => {
+test('全部品種 × 五階段圖片全部存在、互不相同', () => {
   const hashes = new Set();
   for (const sp of SPECIES_KEYS) for (const st of STAGES) {
     const url = petImageUrl({ species_key: sp, stage: st });
@@ -324,7 +324,8 @@ test('八款 × 五階段圖片全部存在、互不相同', () => {
     assert.equal(buf.subarray(8, 12).toString(), 'WEBP');
     hashes.add(crypto.createHash('sha1').update(buf).digest('hex'));
   }
-  assert.equal(hashes.size, 40);
+  assert.equal(hashes.size, SPECIES_KEYS.length * 5); // 13 款 × 5 階段 = 65 張，全部唔同
+  assert.equal(SPECIES_KEYS.length, 13);
   assert.throws(() => petImageUrl({ species_key: 'dragon', stage: 'baby' }), /未知品種/);
   assert.throws(() => petImageUrl({ species_key: 'fire_fox', stage: 'super' }), /未知階段/);
   assert.equal(petImageUrl(null), null);
@@ -730,4 +731,49 @@ test('停用嘅舊飾物：自動退分同刪除，新背景唔受影響', async
   await retireItems(db, keys); await retireItems(db, keys); // 做兩次都冇問題
   const r = await call('GET', `/students/${s1.id}/accessories`);
   assert.equal(r.student.spent, 10); assert.deepEqual(r.owned.map(o => o.item_key), ['meadow']); assert.equal(r.student.gear, '["meadow"]');
+});
+
+// 舊資料庫（species_key 寫死 8 個品種嘅 CHECK）升級：資料、寵物 id、XP 入帳紀錄全部保留，之後可以用新品種
+async function oldSchemaMigrationCase(db, label) {
+  const { SCHEMA } = await import('../server/schema.js');
+  const { initSchema } = await import('../server/db-common.js');
+  const OLD = "TEXT NOT NULL CHECK (species_key IN ('fire_fox','metal_cat','wood_deer','water_otter','earth_bear','metal_bird','wood_rabbit','water_koi')),";
+  const oldSchema = SCHEMA.replaceAll(/species_key {7}TEXT NOT NULL,[^\n]*/g, `species_key       ${OLD}`);
+  assert.equal((oldSchema.match(/'water_koi'\)\)/g) || []).length, 2, `${label}：舊 schema 準備好`);
+  const { splitSql } = await import('../server/db-common.js');
+  for (const s of splitSql(oldSchema)) await db.run(s);
+  await db.run("INSERT INTO teachers (id, email, name, password_hash) VALUES (1, 'a@b.hk', 'A', 'x')");
+  await db.run("INSERT INTO classes (id, teacher_id, name) VALUES (1, 1, '3A')");
+  for (const i of [1, 2, 3]) await db.run('INSERT INTO students (id, teacher_id, class_id, name) VALUES (?, 1, 1, ?)', i, `S${i}`);
+  for (const i of [1, 2, 3, 4]) await db.run("INSERT INTO score_events (id, teacher_id, class_id, student_id, delta, kind) VALUES (?, 1, 1, 1, 1, 'point')", i);
+  await db.run("INSERT INTO student_pets (id, teacher_id, student_record_id, species_key, stage, xp, nickname, unlocked_at) VALUES (7, 1, 1, 'fire_fox', 'baby', 6, '火火', '2026-12-01T00:00:00.000Z')");
+  await db.run("INSERT INTO student_pets (id, teacher_id, student_record_id, species_key) VALUES (9, 1, 2, 'water_koi')");
+  for (const i of [1, 2, 3]) await db.run("INSERT INTO pet_xp_ledger (score_event_id, pet_id, xp, stage_before, stage_after) VALUES (?, 7, 2, 'egg', 'baby')", i);
+  await db.run("INSERT INTO pet_collection (id, teacher_id, student_record_id, species_key, xp) VALUES (3, 1, 1, 'wood_deer', 120)");
+  await assert.rejects(db.run("INSERT INTO student_pets (teacher_id, student_record_id, species_key) VALUES (1, 3, 'moon_moth')"), /CHECK/, `${label}：舊表拒絕新品種`);
+
+  await initSchema(db); await initSchema(db); // 做兩次都冇問題
+
+  const pets = await db.all('SELECT id, student_record_id, species_key, stage, xp, nickname, unlocked_at FROM student_pets ORDER BY id');
+  assert.deepEqual(pets.map(p => ({ ...p })), [
+    { id: 7, student_record_id: 1, species_key: 'fire_fox', stage: 'baby', xp: 6, nickname: '火火', unlocked_at: '2026-12-01T00:00:00.000Z' },
+    { id: 9, student_record_id: 2, species_key: 'water_koi', stage: 'egg', xp: 0, nickname: null, unlocked_at: null }], `${label}：寵物資料不變`);
+  assert.equal((await db.get('SELECT COUNT(*) AS n FROM pet_xp_ledger WHERE pet_id = 7')).n, 3, `${label}：XP 入帳紀錄保留`);
+  assert.equal((await db.get('SELECT species_key FROM pet_collection WHERE id = 3')).species_key, 'wood_deer', `${label}：寵物庫保留`);
+  await db.run("INSERT INTO student_pets (teacher_id, student_record_id, species_key) VALUES (1, 3, 'moon_moth')");
+  await db.run("INSERT INTO pet_collection (teacher_id, student_record_id, species_key) VALUES (1, 2, 'ink_whale')");
+  assert.ok(!/fire_fox/.test((await db.get("SELECT sql FROM sqlite_master WHERE name = 'student_pets'")).sql), `${label}：已移除舊 CHECK`);
+  assert.equal((await db.get("SELECT COUNT(*) AS n FROM sqlite_master WHERE name LIKE '%\\_\\_%' ESCAPE '\\'")).n, 0, `${label}：冇殘留暫存表`);
+  // 外鍵仍然生效：刪學生會連寵物一齊刪（外鍵開啟時）
+  const fk = (await db.get('PRAGMA foreign_keys')).foreign_keys;
+  if (fk) { await db.run('DELETE FROM students WHERE id = 1'); assert.equal((await db.get('SELECT COUNT(*) AS n FROM pet_xp_ledger')).n, 0, `${label}：外鍵連鎖刪除仍然有效`); }
+}
+
+test('舊資料庫升級：移除品種 CHECK，資料完整保留（本機 SQLite，外鍵開／關、Turso）', async () => {
+  const { openSqlite } = await import('../server/db-sqlite.js');
+  await oldSchemaMigrationCase(openSqlite(':memory:'), '外鍵開');
+  const off = openSqlite(':memory:'); off.raw.exec('PRAGMA foreign_keys = OFF');
+  await oldSchemaMigrationCase(off, '外鍵關');
+  const mock = await startTursoMock();
+  try { await oldSchemaMigrationCase(openTurso({ url: mock.url, authToken: mock.token }), 'Turso'); } finally { await mock.close(); }
 });

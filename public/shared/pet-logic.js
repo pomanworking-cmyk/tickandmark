@@ -13,6 +13,12 @@ export const SPECIES = [
   { key: 'metal_bird',  name: '金鳥',   element: '金', color: '#c99419' },
   { key: 'wood_rabbit', name: '木兔',   element: '木', color: '#e07a8f' },
   { key: 'water_koi',   name: '水錦鯉', element: '水', color: '#3156c4' },
+  // 🌙 星夜系列（老師提供嘅圖，2026-12 加入）
+  { key: 'comet_squirrel', name: '彗尾飛鼠', element: '星', color: '#e0a11b', series: 'starry' },
+  { key: 'ink_whale',      name: '墨潮鯨',   element: '星', color: '#2b3f8f', series: 'starry' },
+  { key: 'lily_hedgehog',  name: '鈴蘭刺蝟', element: '星', color: '#9a7fd1', series: 'starry' },
+  { key: 'wick_axolotl',   name: '燈芯螈',   element: '星', color: '#ee7a6a', series: 'starry' },
+  { key: 'moon_moth',      name: '月帆蛾',   element: '星', color: '#4fb39a', series: 'starry' },
 ];
 export const SPECIES_KEYS = SPECIES.map(s => s.key);
 export const speciesByKey = Object.fromEntries(SPECIES.map(s => [s.key, s]));
@@ -176,6 +182,12 @@ export const ACCESSORIES = [
   { key: 'moon_base', name: '月球基地', icon: '🌍', slot: 'bg', cost: 40, series: 'scifi', img: true },
   { key: 'neon_city', name: '霓虹夜城', icon: '🌃', slot: 'bg', cost: 40, series: 'scifi', img: true },
   { key: 'sky_city', name: '天空之城', icon: '🏰', slot: 'bg', cost: 45, series: 'scifi', img: true },
+  // 🌙 星夜系列（同星夜寵物一套，fit = 最夾嘅寵物）
+  { key: 'tree_post', name: '樹頂郵局', icon: '📮', slot: 'bg', cost: 35, series: 'starry', img: true, fit: 'comet_squirrel' },
+  { key: 'tide_library', name: '潮汐圖書館', icon: '📚', slot: 'bg', cost: 35, series: 'starry', img: true, fit: 'ink_whale' },
+  { key: 'lily_garden', name: '鈴蘭露園', icon: '🌼', slot: 'bg', cost: 35, series: 'starry', img: true, fit: 'lily_hedgehog' },
+  { key: 'lantern_pond', name: '花燈池塘', icon: '🏮', slot: 'bg', cost: 35, series: 'starry', img: true, fit: 'wick_axolotl' },
+  { key: 'star_hill', name: '山丘觀星台', icon: '🔭', slot: 'bg', cost: 35, series: 'starry', img: true, fit: 'moon_moth' },
   // 🎨 經典系列（程式畫嘅向量背景，喺 public/js/backdrops.js）
   { key: 'meadow', name: '草地小屋', icon: '🏡', slot: 'bg', cost: 10 },
   { key: 'sakura', name: '櫻花樹下', icon: '🌸', slot: 'bg', cost: 15 },

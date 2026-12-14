@@ -149,7 +149,7 @@ try:
         pre = next(s for s in full4a['students'] if s['id'] == pre_id)
         check('派蛋前的加分不計入 XP', pre['pet']['xp'] == 0 and pre['score'] == 9, f"xp={pre['pet']['xp']} score={pre['score']}")
         sp4a = sorted(s['pet']['species_key'] for s in full4a['students'])
-        check('4A 平均派蛋（八款中每款 1–2 隻）', all(1 <= sp4a.count(k) <= 2 for k in set(sp4a)) and len(set(sp4a)) == 8, str(sp4a))
+        check('4A 平均派蛋（13 款平均分，每款最多差 1 隻）', len(set(sp4a)) == min(len(sp4a), 13) and max(sp4a.count(k) for k in set(sp4a)) - min(sp4a.count(k) for k in set(sp4a)) <= 1, str(sp4a))
 
         # 4B 土熊學生：在課室模式加 5 分 → 孵化。彈窗必須顯示土熊寶寶，不能是其他品種
         full4b = api(page, 'GET', f"/classes/{ids['4B']}/full")
@@ -410,11 +410,11 @@ try:
         goto(page, BASE + f"#/s/{pre_id}"); page.wait_for_selector('.pet-card'); page.screenshot(path=f'{OUT}/student.png', full_page=True)
         goto(page, BASE + f"#/c/{ids['4B']}/pets"); page.wait_for_selector('.dex'); page.screenshot(path=f'{OUT}/pets.png', full_page=True)
 
-        # 圖鑑：40 格逐一載入成功
+        # 圖鑑：13 款 × 5 階段 = 65 格逐一載入成功
         dex = page.eval_on_selector_all('.dex img', "els => els.map(e => ({ src: e.getAttribute('src'), ok: e.complete && e.naturalWidth > 0 }))")
         page.wait_for_timeout(800)
         dex = page.eval_on_selector_all('.dex img', "els => els.map(e => ({ src: e.getAttribute('src'), ok: e.complete && e.naturalWidth > 0 }))")
-        check('圖鑑 40 張圖全部成功載入', len(dex) == 40 and all(d['ok'] for d in dex) and len({d['src'] for d in dex}) == 40, f"{sum(d['ok'] for d in dex)}/{len(dex)}")
+        check('圖鑑 65 張圖全部成功載入（包括 5 隻星夜寵物）', len(dex) == 65 and all(d['ok'] for d in dex) and len({d['src'] for d in dex}) == 65, f"{sum(d['ok'] for d in dex)}/{len(dex)}")
 
         # 功課及考試
         goto(page, BASE + f"#/c/{ids['4A']}/homework"); page.wait_for_selector('#tpl-row .tpl')
@@ -538,7 +538,7 @@ try:
         if page.locator('.qchip[data-q="menu"]').count(): page.click('.qchip[data-q="menu"]')
         page.click(f'.stu[data-id="{ev["id"]}"]', position={'x': 20, 'y': 12}); page.wait_for_selector('dialog .done-banner')
         page.click('dialog [data-nextegg]'); page.wait_for_selector('.ne-egg')
-        check('寵物庫：揀蛋畫面有 8 隻蛋，標示已收集／新品種', page.locator('.ne-egg').count() == 8 and page.locator('.ne-egg .tag.got').count() >= 1)
+        check('寵物庫：揀蛋畫面有 13 隻蛋，標示已收集／新品種', page.locator('.ne-egg').count() == 13 and page.locator('.ne-egg .tag.got').count() >= 1)
         page.click('.ne-egg[data-sp="water_koi"]'); page.screenshot(path=f'{OUT}/next-egg.png')
         page.click('#ne-ok'); page.wait_for_selector('text=已放入寵物庫'); page.wait_for_timeout(2500)
         ev2 = api(page, 'GET', f"/students/{ev['id']}")
@@ -596,10 +596,22 @@ try:
         page.click('[data-buy="meadow"]'); page.wait_for_selector('text=已買「草地小屋」')
         st = api(page, 'GET', f"/students/{rich['id']}")['student']
         check('寵物小屋：買背景會扣可用分數，總分唔變', st['spent'] == rich['spent'] + 10 and st['score'] == rich['score'] and st['gear'] == '["meadow"]')
-        check('寵物小屋：21 幅背景（9 幅科幻＋12 幅經典），寵物後面出現所揀嘅場景', page.locator('.shop-item').count() == 21 and page.locator('.bg-series').count() == 2 and page.locator('.shop-pet .avatar.has-bg[data-bg="meadow"] .bg-scene svg').count() == 1)
+        check('寵物小屋：26 幅背景（科幻、星夜、經典三個系列），寵物後面出現所揀嘅場景', page.locator('.shop-item').count() == 26 and page.locator('.bg-series').count() == 3 and page.locator('.shop-pet .avatar.has-bg[data-bg="meadow"] .bg-scene svg').count() == 1)
         loaded = page.evaluate("""() => new Promise(res => { const el = document.querySelector('.bg-thumb .bg-img'); const u = getComputedStyle(el).backgroundImage.slice(5, -2); const im = new Image(); im.onload = () => res(im.naturalWidth); im.onerror = () => res(0); im.src = u; })""")
         check('寵物小屋：科幻系列背景圖載入到', loaded == 560, str(loaded))
-        page.screenshot(path=f'{OUT}/shop.png'); page.keyboard.press('Escape')
+        # 試睇：唔買都可以撳背景睇效果，分數唔變
+        spent0 = api(page, 'GET', f"/students/{rich['id']}")['student']['spent']
+        page.locator('.shop-item[data-preview="lantern_pond"]').scroll_into_view_if_needed(); page.click('.shop-item[data-preview="lantern_pond"] .bg-thumb')
+        page.wait_for_selector('.shop-bar .avatar[data-bg="lantern_pond"]')
+        bar = page.evaluate("(() => { const r = document.querySelector('.shop-bar').getBoundingClientRect(); return [Math.round(r.top), getComputedStyle(document.querySelector('.shop-bar')).position]; })()")
+        check('寵物小屋：撳背景就可以試睇（唔使買），碌落去頂部返回 bar 都仲喺度', bar[0] <= 2 and bar[1] == 'sticky' and page.locator('text=試睇緊「花燈池塘」').count() == 1
+              and api(page, 'GET', f"/students/{rich['id']}")['student']['spent'] == spent0 and page.locator('.shop-back').is_visible(), str(bar))
+        page.screenshot(path=f'{OUT}/shop-preview.png')
+        page.click('[data-unpreview]'); page.wait_for_selector('.shop-bar .avatar[data-bg="meadow"]')
+        page.evaluate("document.querySelector('dialog .sheet').scrollTop = 0")
+        top = page.evaluate("(() => { const s = document.querySelector('dialog .sheet'); return [s.scrollTop, Math.round(document.querySelector('.shop-bar').getBoundingClientRect().top)]; })()")
+        check('寵物小屋：可以碌返去最頂（內容唔會被切走）', top[0] == 0 and top[1] <= 2, str(top))
+        page.screenshot(path=f'{OUT}/shop.png'); page.click('.shop-back'); page.wait_for_selector('dialog.shop-dialog', state='detached')
         goto(page, BASE + f"#/c/{ids['6C']}/room"); page.wait_for_selector(f'.stu[data-id="{rich["id"]}"] .bg-scene')
         z = page.evaluate(f"""(() => {{ const a = document.querySelector('.stu[data-id="{rich["id"]}"] .avatar'); return [getComputedStyle(a.querySelector('.bg-scene')).zIndex, getComputedStyle(a.querySelector('.pf')).zIndex]; }})()""")
         check('寵物小屋：課室學生卡都見到背景，而且喺寵物後面', z == ['0', '1'], str(z))
@@ -619,19 +631,21 @@ try:
             check('孵化大場面：舊樣震動、閃光、新樣出現', page.locator('.celebrate.evolve .evo-old[data-stage="egg"]').count() == 1)
             page.wait_for_timeout(1800); page.screenshot(path=f'{OUT}/evolve.png')
             page.click('.celebrate .cele-card'); page.click('.qchip[data-q="menu"]')
-        # 成就徽章、圖鑑大師證書：用 API 集齊 8 個品種
+        # 成就徽章、圖鑑大師證書：用 API 集齊全部 13 個品種
         m = next(x for x in reversed(api(page, 'GET', f"/classes/{ids['6C']}/full")['students']) if x['pet']); mid = m['id']
-        for i, sp in enumerate(['fire_fox', 'metal_cat', 'wood_deer', 'water_otter', 'earth_bear', 'metal_bird', 'wood_rabbit', 'water_koi']):
+        ALL13 = ['fire_fox', 'metal_cat', 'wood_deer', 'water_otter', 'earth_bear', 'metal_bird', 'wood_rabbit', 'water_koi', 'comet_squirrel', 'ink_whale', 'lily_hedgehog', 'wick_axolotl', 'moon_moth']
+        first = api(page, 'GET', f'/students/{mid}')['student']['pet']['species_key']; order = [first] + [k for k in ALL13 if k != first]
+        for i, sp in enumerate(order):
             pet = api(page, 'GET', f'/students/{mid}')['student']['pet']
             if pet['locked']: api(page, 'POST', f"/pets/{pet['id']}/unlock")
             api(page, 'POST', '/points', {'class_id': ids['6C'], 'student_ids': [mid], 'delta': 100, 'client_batch_id': f'master-{i}a'})
             api(page, 'POST', '/points', {'class_id': ids['6C'], 'student_ids': [mid], 'delta': 100, 'client_batch_id': f'master-{i}b'})
-            api(page, 'POST', f"/pets/{pet['id']}/next-egg", {'species_key': ['metal_cat', 'wood_deer', 'water_otter', 'earth_bear', 'metal_bird', 'wood_rabbit', 'water_koi', 'fire_fox'][i]})
+            api(page, 'POST', f"/pets/{pet['id']}/next-egg", {'species_key': order[(i + 1) % len(order)]})
         goto(page, BASE + f'#/s/{mid}'); page.wait_for_selector('.badges')
         got = page.eval_on_selector_all('.badge.got b', 'els => els.map(e => e.textContent)')
         check('成就徽章：顯示已獲得徽章', '圖鑑大師' in got and '寵物庫 3 隻' in got and '百分學生' in got, ','.join(got))
         page.click('[data-act=cert]'); page.wait_for_selector('.cert-name')
-        check('圖鑑大師證書：學生名同 8 個品種', page.inner_text('.cert-preview .cert-name') == m['name'] and page.locator('.cert-preview .cert-pets .avatar').count() == 8)
+        check('圖鑑大師證書：學生名同 13 個品種', page.inner_text('.cert-preview .cert-name') == m['name'] and page.locator('.cert-preview .cert-pets .avatar').count() == 13)
         page.screenshot(path=f'{OUT}/certificate.png'); page.keyboard.press('Escape')
         check('新功能後資料一致性檢查無問題', api(page, 'GET', '/audit')['problems'] == [])
 

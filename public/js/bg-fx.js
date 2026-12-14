@@ -22,6 +22,11 @@ const FX = {
   moon_base: { name: '月光星塵', parts: [['star', 20], ['petal-w', 10], ['planet', 2]] },
   neon_city: { name: '霓虹細雨', parts: [['rain', 34], ['magic', 10]] },
   sky_city: { name: '雲端花瓣', parts: [['petal', 22], ['glint', 10]] },
+  tree_post: { name: '花瓣同螢火', parts: [['petal', 18], ['firefly', 12]] },
+  tide_library: { name: '月光泡泡', parts: [['bubble', 18], ['star', 10]] },
+  lily_garden: { name: '露珠螢光', parts: [['petal-w', 16], ['firefly', 14]] },
+  lantern_pond: { name: '花燈點點', parts: [['ember', 16], ['firefly', 12]] },
+  star_hill: { name: '觀星流星', parts: [['star', 20], ['shoot', 4]] },
 };
 export const fxName = (key) => FX[key]?.name || '';
 

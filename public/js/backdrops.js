@@ -80,8 +80,9 @@ const SCENES = {
     + `<path d="M0 70 Q50 62 100 72 V100 H0Z" fill="#eadfff"/>` + cloud(84, 72, 1.2) + cloud(8, 78, 1.1),
 };
 
-// 科幻系列：用圖片（public/assets/backdrops/<key>.webp）
-const IMAGES = new Set(['dome_sea', 'biodome', 'lava', 'robo_lab', 'star_port', 'aurora', 'moon_base', 'neon_city', 'sky_city']);
+// 科幻、星夜系列：用圖片（public/assets/backdrops/<key>.webp）
+const IMAGES = new Set(['dome_sea', 'biodome', 'lava', 'robo_lab', 'star_port', 'aurora', 'moon_base', 'neon_city', 'sky_city',
+  'tree_post', 'tide_library', 'lily_garden', 'lantern_pond', 'star_hill']);
 const BASE = globalThis.TM_ASSET_BASE || '';
 
 let uid = 0;

@@ -197,7 +197,10 @@ dialog::backdrop { background: rgba(13, 19, 28, .45); }
 .timer-face.done { color: var(--bad); animation: shine .8s infinite; }
 .timer-mini { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 25; background: var(--surface); border: 2px solid var(--accent); border-radius: 16px; padding: 6px 14px; font-family: var(--font-num); font-size: 1.6rem; font-weight: 800; cursor: pointer; box-shadow: var(--shadow); }
 dialog.full { max-width: 100%; width: 100%; height: 100%; max-height: 100%; }
-dialog.full .sheet { height: 100%; max-height: none; border-radius: 0; display: grid; align-content: center; gap: 24px; }
+/* 全螢幕對話框：內容少就置中；內容多過一版就由頂開始碌（用 auto margin，唔會好似 align-content:center 咁頂部被切走、碌唔返上去） */
+dialog.full .sheet { height: 100%; max-height: none; border-radius: 0; display: flex; flex-direction: column; gap: 24px; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+dialog.full .sheet > :first-child { margin-top: auto; }
+dialog.full .sheet > :last-child { margin-bottom: auto; }
 
 /* 寵物頁 / 圖鑑 */
 .dex { display: grid; gap: 10px; }
@@ -970,7 +973,25 @@ body:has(.selbar) .toasts { bottom: calc(96px + env(safe-area-inset-bottom, 0px)
 
 /* ---------- 寵物飾物 ---------- */
 .link-btn { border: none; background: none; padding: 0 4px; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; }
-.shop { display: grid; gap: 16px; width: min(760px, 100%); margin: 0 auto; }
+.shop { display: grid; gap: 12px; width: min(900px, 100%); margin: 0 auto; }
+/* 寵物小屋：頂部固定一條 bar（返回、試睇中嘅寵物、分數），點碌都見到 */
+dialog.shop-dialog .sheet { padding-top: 0; }
+dialog.shop-dialog .sheet > :first-child { margin-top: 0; }
+.shop-bar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 14px; margin: 0 -18px; padding: 10px 18px; background: rgba(255, 248, 251, .96); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 2px solid var(--line); box-shadow: 0 6px 16px rgba(200, 120, 150, .12); }
+.shop-back { flex: none; font-size: 1.05rem; min-height: 48px; padding: 0 18px; }
+.shop-bar .shop-pet .avatar { --size: 104px; }
+.shop-info { min-width: 0; flex: 1; display: grid; gap: 6px; }
+.shop-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 700; }
+.shop-tip { margin: 2px 4px 0; }
+.shop .bg-series { margin: 10px 4px 0; }
+.shop .shop-grid { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; }
+.shop .shop-item { cursor: pointer; padding: 10px 6px; gap: 3px; transition: transform .15s, box-shadow .15s; }
+.shop .shop-item:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(200, 120, 150, .18); }
+.shop .shop-item.previewing { border-color: #8f6ee0; box-shadow: 0 0 0 3px rgba(143, 110, 224, .3); }
+.shop .shop-item b { font-size: .92rem; }
+.shop .bg-thumb { max-width: 96px; }
+.shop-btns { display: flex; align-items: center; gap: 6px; }
+.fit-tag { font-size: .72rem; font-weight: 700; color: #6a58b8; }
 .shop-top { display: flex; align-items: center; gap: 18px; padding: 12px 16px; border-radius: 22px; background: linear-gradient(135deg, #fff0f5, #fff8e8); }
 .shop-pet .avatar { --size: 150px; }
 .shop-pet.sparkle .avatar { animation: pet-hop .9s cubic-bezier(.3, 1.6, .5, 1); }
@@ -1001,9 +1022,9 @@ body:has(.selbar) .toasts { bottom: calc(96px + env(safe-area-inset-bottom, 0px)
 .cert-sub { color: var(--muted); font-weight: 700; }
 .cert-name { font-family: var(--font-display); font-weight: 800; font-size: clamp(2rem, 6vw, 3.8rem); color: #c2577a; border-bottom: 3px solid #f0c9d6; padding: 0 30px; }
 .cert-text { max-width: 760px; font-size: clamp(.9rem, 2vw, 1.15rem); line-height: 1.7; }
-.cert-pets { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.cert-pets > div { display: grid; justify-items: center; font-size: .75rem; font-weight: 800; }
-.cert-pets .avatar { --size: 74px; }
+.cert-pets { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 72px); justify-content: center; gap: 4px; max-width: 100%; }
+.cert-pets > div { display: grid; justify-items: center; font-size: .7rem; font-weight: 800; min-width: 0; text-align: center; }
+.cert-pets .avatar { width: min(66px, 100%); height: auto; aspect-ratio: 1; }
 .cert-foot { display: flex; justify-content: space-between; width: 100%; max-width: 760px; margin-top: 6px; font-weight: 700; color: #7a5a2a; }
 .cert-print { display: none; }
 @media print {
@@ -1090,7 +1111,7 @@ dialog .fx-layer { z-index: 5; }
 @keyframes fx-shoot { 0% { transform: rotate(22deg) translateX(-30vw); opacity: 0; } 15% { opacity: 1; } 100% { transform: rotate(22deg) translateX(130vw); opacity: 0; } }
 /* 小星球 */
 .fx-planet { top: 104%; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 10%, hsl(calc(200 + var(--hue) / 3) 85% 75%) 40%); box-shadow: 0 0 0 3px rgba(255, 230, 160, .7); animation-name: fx-rise; animation-duration: calc(var(--d) + 1s); }
-.fx-tag { font-size: .74rem; color: var(--accent-strong); font-weight: 700; }
+.fx-tag { font-size: .72rem; color: var(--accent-strong); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .fx-butterfly::before { animation: none; } }
 /* 有小屋背景嘅加分彈窗：成個畫面染上場景嘅色調 */
 .celebrate.scene-meadow { background: rgba(196, 236, 255, .55); }
@@ -1122,3 +1143,17 @@ dialog .fx-layer { z-index: 5; }
 @keyframes fx-rain { 0% { transform: translate(0, 0) rotate(12deg); opacity: 0; } 10% { opacity: 1; } 100% { transform: translate(-24vh, 112vh) rotate(12deg); opacity: .8; } }
 .fx-gear { top: var(--y); width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle, transparent 0 28%, #f5c55a 30% 62%, transparent 64%), conic-gradient(#f5c55a 0 8%, transparent 8% 17%, #f5c55a 17% 25%, transparent 25% 33%, #f5c55a 33% 42%, transparent 42% 50%, #f5c55a 50% 58%, transparent 58% 67%, #f5c55a 67% 75%, transparent 75% 83%, #f5c55a 83% 92%, transparent 92%); filter: drop-shadow(0 0 5px rgba(255, 220, 140, .8)); animation: fx-spin var(--d) var(--delay) ease-out forwards; }
 @keyframes fx-spin { 0% { transform: scale(0) rotate(0); opacity: 0; } 30% { transform: scale(var(--s)) rotate(90deg); opacity: 1; } 100% { transform: translateY(-40px) scale(var(--s)) rotate(300deg); opacity: 0; } }
+.celebrate.scene-tree_post { background: radial-gradient(circle at 50% 40%, rgba(255, 190, 220, .45), rgba(60, 60, 150, .62)); }
+.celebrate.scene-tide_library { background: radial-gradient(circle at 50% 40%, rgba(120, 170, 240, .45), rgba(30, 45, 130, .68)); }
+.celebrate.scene-lily_garden { background: radial-gradient(circle at 50% 40%, rgba(190, 235, 200, .45), rgba(55, 75, 140, .62)); }
+.celebrate.scene-lantern_pond { background: radial-gradient(circle at 50% 40%, rgba(255, 215, 150, .45), rgba(45, 80, 140, .64)); }
+.celebrate.scene-star_hill { background: radial-gradient(circle at 50% 40%, rgba(200, 185, 255, .45), rgba(40, 50, 130, .68)); }
+@media (max-width: 600px) {
+  .shop-bar { gap: 10px; padding: 8px 12px; margin: 0 -18px; }
+  .shop-bar .shop-pet .avatar { --size: 76px; }
+  .shop-back { padding: 0 12px; font-size: .95rem; }
+  .shop .shop-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .shop .shop-item { padding: 8px 4px; border-radius: 14px; }
+  .shop .shop-item b { font-size: .82rem; }
+  .shop .fx-tag, .shop .fit-tag { font-size: .66rem; }
+}
