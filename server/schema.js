@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS classes (
   school_year TEXT NOT NULL DEFAULT '',
   seat_cols   INTEGER NOT NULL DEFAULT 6,   -- 座位表每行座位數
   thresholds  TEXT,                         -- 本班寵物升級門檻 JSON；NULL = 跟老師預設
+  bg_prices   TEXT,                         -- 本班寵物小屋背景價錢 JSON（只記同預設唔同嘅）；NULL = 全部跟預設
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 

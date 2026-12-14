@@ -3,6 +3,7 @@
 import {
   SPECIES_KEYS, STAGES, DEFAULT_THRESHOLDS, normalizeThresholds, nextStage, stageForXp,
   stageIndex, isXpEligible, balancedSpecies, lockInfo, DEFAULT_LOCK_DAYS, accessoryByKey, ACCESSORIES, DEFAULT_THEMES,
+  normalizeBgPrices, parseBgPrices, bgPrice, bgPriceTable,
 } from '../shared/pet-logic.js';
 
 class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
@@ -170,29 +171,39 @@ export function createDemoBackend(initial) {
     S.class_day_themes.push({ class_id: c.id, teacher_id: tid, date: body.date, title, effect: effectOf(body.effect), created_at: now() });
     return { theme: dayOf(c.id, body.date) };
   });
-  on('GET', '/students/:id/accessories', ({ tid, p }) => { const s = own('students', p.id, tid); return { owned: accessoriesOf(s.id), student: studentFull(s.id) }; });
+  const classBgPrices = (classId) => parseBgPrices(S.classes.find(c => c.id === classId)?.bg_prices);
+  const shopOf = (s) => ({ owned: accessoriesOf(s.id), student: studentFull(s.id), prices: bgPriceTable(classBgPrices(s.class_id)) });
+  on('GET', '/students/:id/accessories', ({ tid, p }) => shopOf(own('students', p.id, tid)));
+  on('GET', '/classes/:id/bg-prices', ({ tid, p }) => { const c = own('classes', p.id, tid); const custom = parseBgPrices(c.bg_prices); return { prices: bgPriceTable(custom), custom }; });
+  on('PUT', '/classes/:id/bg-prices', ({ tid, p, body }) => {
+    const c = own('classes', p.id, tid);
+    let custom; try { custom = normalizeBgPrices(body.prices); } catch (e) { throw bad(e.message); }
+    c.bg_prices = Object.keys(custom).length ? JSON.stringify(custom) : null;
+    return { prices: bgPriceTable(custom), custom };
+  });
   on('POST', '/students/:id/accessories', ({ tid, p, body }) => {
     const s = own('students', p.id, tid); const item = accessoryByKey[str(body.item_key, 20)]; if (!item) throw bad('未知背景');
     const cur = studentFull(s.id);
     if (S.student_accessories.some(a => a.student_id === s.id && a.item_key === item.key)) throw bad(`已經買咗「${item.name}」`);
-    if (cur.score - cur.spent < item.cost) throw bad(`${s.name} 可用分數只有 ${cur.score - cur.spent} 分，不夠買「${item.name}」（${item.cost} 分）`);
-    const x = insert('redemptions', { teacher_id: tid, class_id: s.class_id, student_id: s.id, reward_id: null, title: `小屋背景：${item.name}`, cost: item.cost, undone_at: null });
+    const cost = bgPrice(item.key, classBgPrices(s.class_id));
+    if (cur.score - cur.spent < cost) throw bad(`${s.name} 可用分數只有 ${cur.score - cur.spent} 分，不夠買「${item.name}」（${cost} 分）`);
+    const x = insert('redemptions', { teacher_id: tid, class_id: s.class_id, student_id: s.id, reward_id: null, title: `小屋背景：${item.name}`, cost, undone_at: null });
     S.student_accessories.forEach(a => { if (a.student_id === s.id && accessoryByKey[a.item_key]?.slot === item.slot) a.equipped = 0; });
     insert('student_accessories', { teacher_id: tid, student_id: s.id, item_key: item.key, redemption_id: x.id, equipped: 1 });
-    return { owned: accessoriesOf(s.id), student: studentFull(s.id) };
+    return shopOf(s);
   });
   on('PATCH', '/students/:id/accessories/:key', ({ tid, p, body }) => {
     const s = own('students', p.id, tid); const item = accessoryByKey[p.key];
     const a = item && S.student_accessories.find(x => x.student_id === s.id && x.item_key === item.key); if (!a) throw notFound();
     if (body.equipped) S.student_accessories.forEach(x => { if (x.student_id === s.id && accessoryByKey[x.item_key]?.slot === item.slot) x.equipped = 0; });
     a.equipped = body.equipped ? 1 : 0;
-    return { owned: accessoriesOf(s.id), student: studentFull(s.id) };
+    return shopOf(s);
   });
   on('DELETE', '/students/:id/accessories/:key', ({ tid, p }) => {
     const s = own('students', p.id, tid); const a = S.student_accessories.find(x => x.student_id === s.id && x.item_key === p.key); if (!a) throw notFound();
     const r = S.redemptions.find(x => x.id === a.redemption_id); if (r && !r.undone_at) r.undone_at = now();
     S.student_accessories = S.student_accessories.filter(x => x !== a);
-    return { owned: accessoriesOf(s.id), student: studentFull(s.id) };
+    return shopOf(s);
   });
   on('POST', '/redemptions', ({ tid, body }) => {
     const s = own('students', int(body.student_id), tid); const r = own('rewards', int(body.reward_id), tid);
@@ -231,7 +242,7 @@ export function createDemoBackend(initial) {
   on('POST', '/homework-templates', ({ tid, body }) => { const title = str(body.title, 60); if (!title) throw bad('請輸入功課名稱'); addTemplate(tid, title, str(body.subject, 20)); return listTemplates(tid); });
   on('DELETE', '/homework-templates/:id', ({ tid, p }) => { own('homework_templates', p.id, tid); S.homework_templates = S.homework_templates.filter(t => t.id !== p.id); return listTemplates(tid); });
   on('GET', '/classes', ({ tid }) => listClasses(tid));
-  on('POST', '/classes', ({ tid, body }) => { const name = str(body.name, 30); if (!name) throw bad('請輸入班別名稱'); return clone(insert('classes', { teacher_id: tid, name, school_year: str(body.school_year, 20), seat_cols: 6, thresholds: null })); });
+  on('POST', '/classes', ({ tid, body }) => { const name = str(body.name, 30); if (!name) throw bad('請輸入班別名稱'); return clone(insert('classes', { teacher_id: tid, name, school_year: str(body.school_year, 20), seat_cols: 6, thresholds: null, bg_prices: null })); });
   on('PATCH', '/classes/:id', ({ tid, p, body }) => { const c = own('classes', p.id, tid); c.name = str(body.name ?? c.name, 30) || c.name; c.school_year = str(body.school_year ?? c.school_year, 20); return clone(c); });
   on('DELETE', '/classes/:id', ({ tid, p }) => {
     own('classes', p.id, tid);

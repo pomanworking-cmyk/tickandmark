@@ -691,6 +691,21 @@ test('每日主題、寵物小屋背景（伺服器與示範後端一致）', as
     r = await call('DELETE', `/students/${s1.id}/accessories/rainbow`);
     out.refund = { spent: r.student.spent, owned: r.owned.map(a => a.item_key) };
     out.full = (await call('GET', `/classes/${c.id}/full`)).students.map(s => [s.gear, s.spent]);
+    // 本班背景價錢：每班獨立；同預設一樣嘅唔記；退回會退返當時俾嘅分數
+    out.price0 = (await call('GET', `/classes/${c.id}/bg-prices`)).prices.night;
+    await assert.rejects(call('PUT', `/classes/${c.id}/bg-prices`, { prices: { night: 0 } }), /1 至 999/);
+    await assert.rejects(call('PUT', `/classes/${c.id}/bg-prices`, { prices: { night: 2.5 } }), /1 至 999/);
+    r = await call('PUT', `/classes/${c.id}/bg-prices`, { prices: { night: 5, sakura: 15, nope: 3 } });
+    out.priceSet = { night: r.prices.night, custom: r.custom };
+    const c2 = await call('POST', '/classes', { name: '另一班' });
+    out.otherClass = (await call('GET', `/classes/${c2.id}/bg-prices`)).prices.night;
+    r = await call('GET', `/students/${s1.id}/accessories`); out.shopPrice = r.prices.night;
+    r = await call('POST', `/students/${s1.id}/accessories`, { item_key: 'night' });
+    out.boughtCheap = { spent: r.student.spent, gear: r.student.gear };
+    await call('PUT', `/classes/${c.id}/bg-prices`, { prices: { night: 50 } }); // 之後加價，退回都係退 5 分
+    r = await call('DELETE', `/students/${s1.id}/accessories/night`); out.refundCheap = r.student.spent;
+    out.reset = (await call('PUT', `/classes/${c.id}/bg-prices`, { prices: null })).custom;
+    await call('DELETE', `/classes/${c2.id}`);
     await call('DELETE', `/classes/${c.id}`);
     out.classes = (await call('GET', '/classes')).length;
     return JSON.parse(JSON.stringify(out));
@@ -704,6 +719,9 @@ test('每日主題、寵物小屋背景（伺服器與示範後端一致）', as
   assert.equal(s.swap, '["sakura"]'); assert.equal(s.off, '[]');
   assert.deepEqual(s.refund, { spent: 15, owned: ['sakura'] });
   assert.deepEqual(s.full, [['[]', 15]]); assert.equal(s.classes, 0);
+  assert.equal(s.price0, 30); assert.deepEqual(s.priceSet, { night: 5, custom: { night: 5 } }); assert.equal(s.otherClass, 30);
+  assert.equal(s.shopPrice, 5); assert.deepEqual(s.boughtCheap, { spent: 20, gear: '["night"]' }); assert.equal(s.refundCheap, 15);
+  assert.deepEqual(s.reset, {});
   assert.deepEqual(d, s, '示範後端與伺服器結果一致');
 });
 

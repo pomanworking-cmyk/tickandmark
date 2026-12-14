@@ -2,6 +2,7 @@
 import {
   SPECIES_KEYS, STAGES, DEFAULT_THRESHOLDS, normalizeThresholds, nextStage, stageForXp,
   stageIndex, isXpEligible, balancedSpecies, lockInfo, DEFAULT_LOCK_DAYS, accessoryByKey, ACCESSORIES, DEFAULT_THEMES,
+  normalizeBgPrices, parseBgPrices, bgPrice, bgPriceTable,
 } from '../public/shared/pet-logic.js';
 
 export class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
@@ -266,20 +267,32 @@ export function createApi(db) {
 
   // ---------- 寵物小屋背景（用可用分數購買；屬於學生，換新蛋都保留；資料表沿用 student_accessories） ----------
   const accessoriesOf = (sid) => db.all('SELECT item_key, equipped, redemption_id, created_at FROM student_accessories WHERE student_id = ? ORDER BY id', sid);
-  on('GET', '/students/:id/accessories', async ({ tid, p }) => { const s = await own('students', p.id, tid); return { owned: await accessoriesOf(s.id), student: await studentFull(s.id) }; });
+  const classBgPrices = async (classId) => parseBgPrices((await db.get('SELECT bg_prices FROM classes WHERE id = ?', classId))?.bg_prices);
+  // 寵物小屋嘅回應：擁有嘅背景、學生（分數）、本班價錢表
+  const shopOf = async (s) => ({ owned: await accessoriesOf(s.id), student: await studentFull(s.id), prices: bgPriceTable(await classBgPrices(s.class_id)) });
+  on('GET', '/students/:id/accessories', async ({ tid, p }) => shopOf(await own('students', p.id, tid)));
+  // 本班背景價錢：prices = {key: 分數}（同預設一樣嘅唔使記），或 null（全部跟預設）
+  on('GET', '/classes/:id/bg-prices', async ({ tid, p }) => { const c = await own('classes', p.id, tid); const custom = parseBgPrices(c.bg_prices); return { prices: bgPriceTable(custom), custom }; });
+  on('PUT', '/classes/:id/bg-prices', async ({ tid, p, body }) => {
+    const c = await own('classes', p.id, tid);
+    let custom; try { custom = normalizeBgPrices(body.prices); } catch (e) { throw bad(e.message); }
+    await db.run('UPDATE classes SET bg_prices = ? WHERE id = ?', Object.keys(custom).length ? JSON.stringify(custom) : null, c.id);
+    return { prices: bgPriceTable(custom), custom };
+  });
   on('POST', '/students/:id/accessories', async ({ tid, p, body }) => {
     const s = await own('students', p.id, tid); const item = accessoryByKey[str(body.item_key, 20)];
     if (!item) throw bad('未知背景');
     return db.tx(async () => {
       const cur = await studentFull(s.id);
       if ((await db.get('SELECT 1 x FROM student_accessories WHERE student_id = ? AND item_key = ?', s.id, item.key))) throw bad(`已經買咗「${item.name}」`);
-      if (cur.score - cur.spent < item.cost) throw bad(`${s.name} 可用分數只有 ${cur.score - cur.spent} 分，不夠買「${item.name}」（${item.cost} 分）`);
+      const cost = bgPrice(item.key, await classBgPrices(s.class_id)); // 本班價錢（老師可以逐班調校）
+      if (cur.score - cur.spent < cost) throw bad(`${s.name} 可用分數只有 ${cur.score - cur.spent} 分，不夠買「${item.name}」（${cost} 分）`);
       const sameSlot = ACCESSORIES.filter(a => a.slot === item.slot).map(a => a.key);
       const [ins] = await db.batch([
-        ['INSERT INTO redemptions (teacher_id, class_id, student_id, reward_id, title, cost) VALUES (?,?,?,NULL,?,?) RETURNING id', tid, s.class_id, s.id, `小屋背景：${item.name}`, item.cost],
+        ['INSERT INTO redemptions (teacher_id, class_id, student_id, reward_id, title, cost) VALUES (?,?,?,NULL,?,?) RETURNING id', tid, s.class_id, s.id, `小屋背景：${item.name}`, cost],
         [`UPDATE student_accessories SET equipped = 0 WHERE student_id = ? AND item_key IN (${inList(sameSlot)})`, s.id, ...sameSlot]]);
       (await db.run('INSERT INTO student_accessories (teacher_id, student_id, item_key, redemption_id, equipped) VALUES (?,?,?,?,1)', tid, s.id, item.key, ins.rows[0].id));
-      return { owned: await accessoriesOf(s.id), student: await studentFull(s.id) };
+      return shopOf(s);
     });
   });
   on('PATCH', '/students/:id/accessories/:key', async ({ tid, p, body }) => {
@@ -289,7 +302,7 @@ export function createApi(db) {
     await db.tx(() => db.batch([
       ...(body.equipped ? [[`UPDATE student_accessories SET equipped = 0 WHERE student_id = ? AND item_key IN (${inList(sameSlot)})`, s.id, ...sameSlot]] : []),
       ['UPDATE student_accessories SET equipped = ? WHERE student_id = ? AND item_key = ?', body.equipped ? 1 : 0, s.id, item.key]]));
-    return { owned: await accessoriesOf(s.id), student: await studentFull(s.id) };
+    return shopOf(s);
   });
   // 退回背景（老師撳錯）：分數退返
   on('DELETE', '/students/:id/accessories/:key', async ({ tid, p }) => {
@@ -298,7 +311,7 @@ export function createApi(db) {
     await db.tx(() => db.batch([
       ['UPDATE redemptions SET undone_at = ? WHERE id = ? AND undone_at IS NULL', now(), a.redemption_id],
       ['DELETE FROM student_accessories WHERE id = ?', a.id]]));
-    return { owned: await accessoriesOf(s.id), student: await studentFull(s.id) };
+    return shopOf(s);
   });
 
   on('POST', '/redemptions', async ({ tid, body }) => {

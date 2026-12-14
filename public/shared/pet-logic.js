@@ -204,6 +204,23 @@ export const ACCESSORIES = [
 ];
 export const accessoryByKey = Object.fromEntries(ACCESSORIES.map(a => [a.key, a]));
 
+// 每班可以自訂背景價錢：classes.bg_prices 只記低同預設唔同嘅價錢，例如 {"lava": 20}
+export const MAX_BG_PRICE = 999;
+export function normalizeBgPrices(input) {
+  const out = {};
+  if (!input || typeof input !== 'object') return out;
+  for (const [k, v] of Object.entries(input)) {
+    const item = accessoryByKey[k]; if (!item) continue; // 已移除嘅背景：略過
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < 1 || n > MAX_BG_PRICE) throw new Error(`「${item.name}」嘅價錢要係 1 至 ${MAX_BG_PRICE} 分`);
+    if (n !== item.cost) out[k] = n;
+  }
+  return out;
+}
+export function parseBgPrices(json) { try { return normalizeBgPrices(JSON.parse(json || '{}')); } catch { return {}; } }
+export const bgPrice = (key, custom = {}) => custom[key] ?? accessoryByKey[key]?.cost;
+export const bgPriceTable = (custom = {}) => Object.fromEntries(ACCESSORIES.map(a => [a.key, bgPrice(a.key, custom)]));
+
 // ---------- 開始課堂：每日主題（老師自己輸入；effect 可選「今日唔扣分」） ----------
 export const THEME_EFFECTS = { '': '無特別規則', no_deduct: '今日老師唔扣分' };
 export const DEFAULT_THEMES = [

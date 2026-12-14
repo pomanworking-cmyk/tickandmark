@@ -1157,3 +1157,15 @@ dialog .fx-layer { z-index: 5; }
   .shop .shop-item b { font-size: .82rem; }
   .shop .fx-tag, .shop .fit-tag { font-size: .66rem; }
 }
+/* 本班背景價錢 */
+.bgp-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.bgp-row { display: grid; grid-template-columns: 52px 1fr 76px auto; align-items: center; gap: 10px; padding: 6px 10px 6px 6px; border: 2px solid var(--line); border-radius: 16px; background: #fff; }
+.bgp-row.changed { border-color: #8f6ee0; background: #f6f1ff; }
+.bgp-row .bg-thumb { width: 52px; border-radius: 12px; }
+.bgp-name { display: grid; line-height: 1.25; min-width: 0; }
+.bgp-name b { font-size: .9rem; }
+.bgp-row input { text-align: center; padding: 6px 4px; }
+.bgp-actions { justify-content: flex-end; position: sticky; bottom: -18px; padding: 10px 0 4px; background: linear-gradient(transparent, var(--surface) 30%); }
+.shop-tip-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; }
+.shop-tip-row .shop-tip { flex: 1; min-width: 200px; }
+.shop .shop-item s { opacity: .55; }

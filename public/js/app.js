@@ -1682,7 +1682,7 @@ function renderPets() {
   shell('pets', `
     <div class="page-head"><h1>${esc(state.cls.class.name)} 寵物</h1>
       <span class="chip gold">孵化 ${th.baby} · 少年 ${th.junior} · 成年 ${th.adult} · 進化 ${th.evolved} XP</span>
-      <span class="chip ${classTh(state.cls.class) ? 'good' : ''}">${classTh(state.cls.class) ? '本班自訂' : '跟預設'}</span><button class="btn sm" data-act="classth">⚙️ 調校本班門檻</button></div>
+      <span class="chip ${classTh(state.cls.class) ? 'good' : ''}">${classTh(state.cls.class) ? '本班自訂' : '跟預設'}</span><button class="btn sm" data-act="classth">⚙️ 調校本班門檻</button><button class="btn sm" data-act="bgprice">🏠 本班背景價錢</button></div>
     ${noPet.length ? `<section class="panel"><h2>派蛋（${noPet.length} 位未有寵物）</h2>
       <p class="muted small">每位學生只會看到自己獲派的蛋；派蛋之後的正向加分才會成為寵物 XP，之前的分數照樣保留。孵化前仍可更換品種。</p>
       <div class="species-pick" id="sp-pick"><button data-sp="balanced" aria-pressed="true"><span style="font-size:2rem;line-height:64px">🎲</span>平均分配</button>
@@ -1700,6 +1700,7 @@ function renderPets() {
   const pickBox = $('#sp-pick');
   if (pickBox) pickBox.onclick = (e) => { const b = e.target.closest('[data-sp]'); if (!b) return; pick = b.dataset.sp; $$('[data-sp]', pickBox).forEach(x => x.setAttribute('aria-pressed', x === b)); };
   ACT.classth = () => classThresholdDialog();
+  ACT.bgprice = () => bgPriceDialog(state.cls.class);
   if ($('#coll-board')) {
     const t = navSeq;
     GET(`/classes/${state.classId}/collection`).then(rows => {
@@ -1779,8 +1780,9 @@ async function openShop(s, after) {
     const stu = data.student; const avail = stu.score - stu.spent; const owned = new Map(data.owned.map(o => [o.item_key, o]));
     const cur = backdropKey(stu.gear); const show = preview || cur;
     const pv = preview && preview !== cur ? accessoryByKey[preview] : null; const po = pv && owned.get(pv.key);
+    const price = (key) => data.prices?.[key] ?? accessoryByKey[key].cost; // 本班價錢
     const act = !pv ? '' : po ? `<button class="btn sm primary" data-wear="${pv.key}" data-on="1">用呢幅</button>`
-      : avail >= pv.cost ? `<button class="btn sm primary" data-buy="${pv.key}">買（${pv.cost} 分）</button>` : `<button class="btn sm" disabled>仲差 ${pv.cost - avail} 分</button>`;
+      : avail >= price(pv.key) ? `<button class="btn sm primary" data-buy="${pv.key}">買（${price(pv.key)} 分）</button>` : `<button class="btn sm" disabled>仲差 ${price(pv.key) - avail} 分</button>`;
     const scroll = d.querySelector('.sheet').scrollTop;
     $('#shop', d).innerHTML = `<header class="shop-bar">
         <button class="btn shop-back" data-close aria-label="返回">← 返回</button>
@@ -1789,14 +1791,14 @@ async function openShop(s, after) {
           <div class="shop-status">${pv ? `<span>👀 試睇緊「${esc(pv.name)}」</span>${act}<button class="link-btn small" data-unpreview>還原</button>`
             : cur ? `<span>🏠 用緊「${esc(accessoryByKey[cur].name)}」</span>` : '<span>撳下面任何一幅背景就可以試睇 👇</span>'}</div></div>
       </header>
-      <p class="muted small shop-tip">撳一下背景就可以試睇，唔買都得。買咗嘅可以隨時轉，總分同寵物 XP 唔會變，換新蛋都會保留。</p>
+      <div class="shop-tip-row"><p class="muted small shop-tip">撳一下背景就可以試睇，唔買都得。買咗嘅可以隨時轉，總分同寵物 XP 唔會變，換新蛋都會保留。</p><button class="btn sm" data-prices>⚙️ 本班價錢</button></div>
       ${SERIES.map(([series, title]) => `<h3 class="bg-series">${title}</h3><div class="shop-grid bg-grid">${ACCESSORIES.filter(a => (a.series || '') === series).map(a => { const o = owned.get(a.key);
         return `<div class="shop-item${o?.equipped ? ' on' : ''}${show === a.key ? ' previewing' : ''}" data-preview="${a.key}" role="button" tabindex="0" aria-label="試睇${esc(a.name)}">
           <span class="bg-thumb">${backdropSVG(a.key)}</span><b>${esc(a.name)}</b>
           ${a.fit ? `<span class="fit-tag">🐾 ${esc(speciesByKey[a.fit].name)}嘅家</span>` : ''}<span class="fx-tag">✨ ${fxName(a.key)}</span>
-          <span class="muted small">${o ? (o.equipped ? '用緊' : '已擁有') : `${a.cost} 分`}</span>
+          <span class="muted small">${o ? (o.equipped ? '用緊' : '已擁有') : `${price(a.key)} 分${price(a.key) !== a.cost ? ' <s>' + a.cost + '</s>' : ''}`}</span>
           ${o ? `<div class="shop-btns"><button class="btn sm ${o.equipped ? '' : 'primary'}" data-wear="${a.key}" data-on="${o.equipped ? 0 : 1}">${o.equipped ? '收起' : '用呢幅'}</button><button class="link-btn small" data-refund="${a.key}">退回</button></div>`
-            : `<button class="btn sm primary" data-buy="${a.key}"${avail < a.cost ? ' disabled' : ''}>${avail < a.cost ? `差 ${a.cost - avail} 分` : '買'}</button>`}</div>`; }).join('')}</div>`).join('')}`;
+            : `<button class="btn sm primary" data-buy="${a.key}"${avail < price(a.key) ? ' disabled' : ''}>${avail < price(a.key) ? `差 ${price(a.key) - avail} 分` : '買'}</button>`}</div>`; }).join('')}</div>`).join('')}`;
     d.querySelector('.sheet').scrollTop = scroll;
   };
   draw();
@@ -1804,6 +1806,10 @@ async function openShop(s, after) {
   d.addEventListener('keydown', (e) => { const c = e.target.closest?.('[data-preview]'); if (c && (e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); peek(c.dataset.preview); } });
   d.addEventListener('click', async (e) => {
     if (e.target.closest('[data-unpreview]')) { preview = null; return draw(); }
+    if (e.target.closest('[data-prices]')) {
+      const cls = state.cls?.class?.id === data.student.class_id ? state.cls.class : { id: data.student.class_id, name: '' };
+      return bgPriceDialog(cls, async () => { try { data = await GET(`/students/${s.id}/accessories`); draw(); } catch (err) { fail(err); } });
+    }
     const b = e.target.closest('[data-buy],[data-wear],[data-refund]');
     if (!b) { const c = e.target.closest('[data-preview]'); if (c) peek(c.dataset.preview); return; }
     b.disabled = true;
@@ -1886,6 +1892,38 @@ function classThresholdDialog() {
     try { await save(v); } catch (err) { fail(err); }
   };
   d.querySelector('[data-reset]')?.addEventListener('click', () => save(null).catch(fail));
+}
+
+// ---------- 本班寵物小屋背景價錢（每班獨立；冇改嘅跟預設） ----------
+async function bgPriceDialog(cls, onSaved) {
+  let cur; try { cur = await GET(`/classes/${cls.id}/bg-prices`); } catch (err) { return fail(err); }
+  const SERIES = [['scifi', '✨ 科幻系列'], ['starry', '🌙 星夜系列'], ['', '🎨 經典系列']];
+  const d = openDialog(`<div class="sheet-head"><h2>🏠 ${esc(cls.name || '')} 背景價錢</h2><button class="btn ghost" data-close>✕</button></div>
+    <p class="muted small" style="margin-top:0">每班可以有自己嘅價錢，只影響呢一班。已經買咗嘅學生唔受影響，退回都係退返當時俾嘅分數。</p>
+    <div class="th-presets"><span class="muted small">一次過改：</span>
+      <button type="button" class="btn sm" data-k="0.5">全部平一半</button><button type="button" class="btn sm" data-k="1">全部跟預設</button><button type="button" class="btn sm" data-k="2">全部貴一倍</button></div>
+    <form class="stack" data-f>
+      ${SERIES.map(([series, title]) => `<h3 class="bg-series">${title}</h3><div class="bgp-list">${ACCESSORIES.filter(a => (a.series || '') === series).map(a => `
+        <label class="bgp-row${cur.custom[a.key] ? ' changed' : ''}" data-row="${a.key}"><span class="bg-thumb">${backdropSVG(a.key)}</span>
+          <span class="bgp-name"><b>${esc(a.name)}</b><small class="muted">預設 ${a.cost} 分</small></span>
+          <input class="input num" name="${a.key}" type="number" min="1" max="999" step="1" inputmode="numeric" value="${cur.prices[a.key]}" data-def="${a.cost}" required aria-label="${esc(a.name)} 價錢"><span class="muted small">分</span></label>`).join('')}</div>`).join('')}
+      <div class="row bgp-actions"><button class="btn primary">儲存本班價錢</button></div>
+    </form>`);
+  const mark = (inp) => inp.closest('.bgp-row').classList.toggle('changed', Number(inp.value) !== Number(inp.dataset.def));
+  d.addEventListener('input', (e) => { if (e.target.matches('.bgp-row input')) mark(e.target); });
+  d.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    $$('.bgp-row input', d).forEach(inp => { inp.value = Math.min(999, Math.max(1, Math.round(Number(inp.dataset.def) * Number(b.dataset.k)))); mark(inp); });
+  });
+  d.querySelector('[data-f]').onsubmit = async (e) => {
+    e.preventDefault();
+    const prices = Object.fromEntries([...new FormData(e.target)].map(([k, v]) => [k, Number(v)]));
+    try {
+      const r = await PUT(`/classes/${cls.id}/bg-prices`, { prices });
+      const n = Object.keys(r.custom).length;
+      d.close(); toast(n ? `已儲存：${n} 幅背景用本班價錢` : '已全部跟返預設價錢'); onSaved?.(r);
+    } catch (err) { fail(err); }
+  };
 }
 
 // ---------- 海報 ----------
